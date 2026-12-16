@@ -94,4 +94,10 @@ Ces captures montrent des commandes exécutées dans le terminal pendant la vér
 
 ![DNS : enregistrements, refus AXFR anonyme et version masquée](../captures/exercice_02_dns_securite.png)
 
+![DNS récursif : requête et temps de réponse du cache](../captures/exercice_03_cache_dns.png)
+
+![Secondaire DNS : serial propagé et enregistrements servis par ns2](../captures/exercice_04_dns_secondaire.png)
+
+![Connectivité IP de client1 vers srv-web](../captures/exercice_05_ping_srvweb.png)
+
 La connexion graphique noVNC avec saisie du mot de passe VNC reste à confirmer manuellement dans le navigateur ; ces captures du terminal ne prétendent pas montrer une session VNC ouverte.

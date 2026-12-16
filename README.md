@@ -1163,6 +1163,12 @@ Captures réelles des commandes exécutées pendant les tests :
 
 ![DNS : enregistrements, refus AXFR anonyme et version masquée](captures/exercice_02_dns_securite.png)
 
+![DNS récursif : requête et temps de réponse du cache](captures/exercice_03_cache_dns.png)
+
+![Secondaire DNS : serial propagé et enregistrements servis par ns2](captures/exercice_04_dns_secondaire.png)
+
+![Connectivité IP de client1 vers srv-web](captures/exercice_05_ping_srvweb.png)
+
 ### 1. Architecture du labo
 
 Le réseau de test est un réseau VirtualBox **Host-only** `vboxnet0`, avec le DHCP VirtualBox désactivé. Les VMs utilisent aussi une carte NAT pour les mises à jour et l’administration ; aucune VM DHCP n’est connectée en mode bridged au LAN de la box. Kea écoute seulement sur l’interface labo `enp0s8`.
