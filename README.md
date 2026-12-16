@@ -5,6 +5,17 @@
 
 Ce document regroupe tous les rapports des TPs (fusionnés en un seul fichier) dans l'ordre : SSH, RDP, VNC/noVNC, DHCP, DNS.
 
+**Contexte du labo :** Kali Linux (machine cliente) et Ubuntu sous VirtualBox (machine serveur, utilisateur `vboxuser`), administration à distance via SSH.  
+Réseau principal : `192.168.1.0/24` (accès/admin). Réseau isolé VirtualBox (`192.168.10.0/24`) utilisé pour les tests DHCP/DNS sans impacter le LAN.
+
+## Sommaire
+- [1. SSH](#1-ssh)
+- [2. RDP](#2-rdp)
+- [3. VNC/noVNC](#3-vncnovnc)
+- [4. DHCP](#4-dhcp)
+- [5. DNS](#5-dns)
+- [Conclusion générale](#conclusion-générale)
+
 ---
 
 
@@ -1131,3 +1142,7 @@ La résolution inverse fonctionne aussi : on récupère les noms `ns1.polytech.l
 ### 9. Conclusion
 
 Le serveur DNS BIND9 est bien installé et configuré sur Ubuntu. Les zones directe et inverse sont valides, et les tests depuis Kali montrent que la résolution fonctionne correctement.
+
+## Conclusion générale
+
+Ces TPs m’ont permis de mettre en pratique plusieurs services réseaux importants : administration distante sécurisée avec **SSH** (accès + tunnel), accès graphique distant avec **RDP** et **VNC/noVNC**, puis configuration des services d’infrastructure **DHCP (Kea)** et **DNS (BIND9)**. Les tests ont été faits avec des vérifications de commandes et des captures/preuves, en séparant bien le réseau isolé du LAN pour éviter les conflits DHCP.
