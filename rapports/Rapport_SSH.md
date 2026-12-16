@@ -1,362 +1,224 @@
 # Rapport TP — Service SSH (OpenSSH)
 
-**Établissement :** École Supérieure Polytechnique de Dakar  
-**Département :** Génie Informatique — Licence 3 GLSI  
-**Matière / domaine :** Administration Systèmes & Réseaux — Service OpenSSH  
-**Environnement :** Serveur Debian GNU/Linux 13 (trixie) & poste client macOS  
+**Matière :** Administration Systèmes & Réseaux — Service OpenSSH  
+**Environnement :** Serveur Debian GNU/Linux 13 (trixie) + poste client macOS  
 **Date :** Novembre 2026
 
-> *Document converti en Markdown à partir du rapport PDF fourni (`Rapport de TP - Service SSH (2).pdf`).*
+> Ce rapport reprend le travail fait pendant le TP SSH (commandes exécutées et résultats observés). Les captures terminal ci-dessous reprennent les sorties du TP, mises en forme pour être plus lisibles.
 
 ---
 
-## 1. Introduction et objectifs
+## 1. Objectif
 
-SSH (Secure Shell) est un protocole qui permet d'ouvrir une session à distance sur une machine et d'échanger des données à travers un canal chiffré. Il remplace les anciens protocoles non sécurisés comme Telnet. Dans ce TP, on installe le serveur OpenSSH sur une machine Debian, on s'y connecte depuis une autre machine, on génère une paire de clés, puis on utilise la redirection de port pour atteindre un serveur web à travers un tunnel SSH.
+Le but de ce TP était de mettre en place le service SSH pour administrer une machine à distance de façon sécurisée.  
+J’ai fait l’installation du serveur OpenSSH sur Debian, puis les tests de connexion depuis un poste client, la génération d’une paire de clés, et enfin un tunnel SSH (redirection de port) vers un service web.
 
-**Objectifs :**
-- installer et activer le serveur SSH sur Debian et vérifier qu'il fonctionne ;
-- se connecter au serveur depuis une machine distante et accepter son empreinte (fingerprint) ;
-- générer une paire de clés SSH (publique / privée) ;
-- établir une connexion dans l'autre sens, de la machine Debian vers le poste client ;
-- mettre en place un tunnel SSH (redirection de port locale) et le tester avec Apache.
+## 2. Environnement utilisé
 
-## 2. Environnement de travail
-
-| Élément | Valeur observée |
+| Élément | Valeur |
 |---|---|
-| Serveur SSH | Machine Debian GNU/Linux 13 (trixie), hôte « 10 », utilisateur `bassirou`, IP `192.168.1.206` |
+| Serveur SSH | Debian GNU/Linux 13 (trixie), hôte `10`, utilisateur `bassirou`, IP `192.168.1.206` |
 | Noyau | Linux 6.12.117+deb13-amd64 |
-| Client distant | Poste macOS (invite `air@192 ~ %`), IP `192.168.1.33`, utilisateur `air` |
-| Paquets | `ssh` / `openssh-server` 1:10.0p1-7+deb13u4, `apache2`, `mariadb-server` |
-| Port SSH | 22 (TCP) |
+| Client distant | macOS (`air@192`), IP `192.168.1.33`, utilisateur `air` |
+| Paquets utilisés | `openssh-server`, `apache2`, `mariadb-server` |
+| Port SSH | 22/TCP |
 
 ## 3. Installation et vérification du serveur SSH
 
-### Étape 1 : Installation du paquet ssh
+### 3.1 Installation du paquet SSH
 
-On commence par installer le paquet `ssh` avec le gestionnaire de paquets `apt`. La commande demande les droits administrateur (`sudo`). Apt résout les dépendances et prévoit l'installation de 4 paquets : `ssh`, `openssh-server`, `openssh-sftp-server` et `runit-helper`.
+Commande :
 
 ```bash
 sudo apt install ssh
 ```
 
-```text
-bassirou@10:~$ sudo apt install ssh
-[sudo] password for bassirou:
-Installing:
-  ssh
-Installing dependencies:
-  openssh-server  openssh-sftp-server  runit-helper
-Suggested packages:
-  molly-guard  monkeysphere  ssh-askpass  ufw
-Summary:
-  Upgrading: 0, Installing: 4, Removing: 0, Not Upgrading: 0
-  Download size: 820 kB
-  Space needed: 3,868 kB / 13.6 GB available
-```
+![Installation du paquet ssh](../captures/ssh_01_install.png)
 
-### Étape 2 : Vérification du paquet openssh-server
+**Observation :** l’installation se passe bien, avec les dépendances nécessaires (`openssh-server`, `openssh-sftp-server`, `runit-helper`).
 
-On demande explicitement l'installation du serveur OpenSSH. Apt répond que `openssh-server` est déjà à la version la plus récente (déjà installé comme dépendance à l'étape précédente).
+### 3.2 Vérification d’OpenSSH server
+
+Commande :
 
 ```bash
 sudo apt install openssh-server
 ```
 
-```text
-bassirou@10:~$ sudo apt install openssh-server
-openssh-server is already the newest version (1:10.0p1-7+deb13u4).
-openssh-server set to manually installed.
-Summary:
-  Upgrading: 0, Installing: 0, Removing: 0, Not Upgrading: 0
-```
+![Vérification openssh-server](../captures/ssh_02_version.png)
 
-### Étape 3 : Activation du service au démarrage
+**Observation :** `openssh-server` est déjà installé et à jour.
 
-La commande `systemctl enable` configure le service pour qu'il démarre automatiquement à chaque démarrage de la machine.
+### 3.3 Activation du service au démarrage
+
+Commande :
 
 ```bash
 sudo systemctl enable ssh
 ```
 
-```text
-bassirou@10:~$ sudo systemctl enable ssh
-Synchronizing state of ssh.service with SysV service script with 
-/usr/lib/systemd/systemd-sysv-install.
-Executing: /usr/lib/systemd/systemd-sysv-install enable ssh
-```
+![Activation du service ssh](../captures/ssh_03_enable.png)
 
-### Étape 4 : Contrôle de la version et de la source du paquet
+**Observation :** le service SSH est bien activé pour démarrer automatiquement.
 
-`apt policy` affiche la version installée, la version candidate et les dépôts d'origine.
+### 3.4 Vérification de la version / dépôt
+
+Commande :
 
 ```bash
 apt policy openssh-server
 ```
 
-```text
-bassirou@10:~$ apt policy openssh-server
-openssh-server:
-  Installed: 1:10.0p1-7+deb13u4
-  Candidate: 1:10.0p1-7+deb13u4
-  Version table:
- *** 1:10.0p1-7+deb13u4 500
-        500 http://deb.debian.org/debian trixie/main amd64 Packages
-        100 /var/lib/dpkg/status
-     1:10.0p1-7+deb13u2 500
-        500 http://security.debian.org/debian-security trixie-security/main amd64 Packages
-```
+![Version openssh-server](../captures/ssh_04_policy.png)
 
-### Étape 5 : Vérification de l'état du service
+**Observation :** la version installée correspond bien à la version disponible dans les dépôts Debian.
 
-On vérifie que le serveur tourne réellement.
+### 3.5 Vérification du statut du service
+
+Commande :
 
 ```bash
 sudo systemctl status ssh
 ```
 
-```text
-bassirou@10:~$ sudo systemctl status ssh
-● ssh.service - OpenBSD Secure Shell server
-     Loaded: loaded (/usr/lib/systemd/system/ssh.service; enabled; preset: enabled)
-     Active: active (running) since Sun 2026-11-15 15:44:58 GMT; 7min ago
-   Main PID: 805 (sshd)
-      Tasks: 1 (limit: 3809)
-     CGroup: /system.slice/ssh.service
-             └─805 "sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups"
+![Statut du service ssh](../captures/ssh_05_status.png)
 
-Nov 15 15:44:57 10 systemd[1]: Starting ssh.service - OpenBSD Secure Shell server...
-Nov 15 15:44:58 10 sshd[805]: Server listening on 0.0.0.0 port 22.
-Nov 15 15:44:58 10 sshd[805]: Server listening on :: port 22.
-Nov 15 15:44:58 10 systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
-```
+**Observation :** le service est `active (running)` et écoute sur le port 22.
 
-Le service est bien `active (running)` et écoute sur le port 22 en IPv4 et IPv6.
+### 3.6 Vérification du port d’écoute
 
-### Étape 6 : Vérification du port d'écoute
+Commande :
 
 ```bash
 netstat -anp | grep -w 22
 ```
 
-```text
-bassirou@10:~$ netstat -anp | grep -w 22
-tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      -
-tcp6       0      0 :::22                   :::*                    LISTEN      -
-```
+![Port 22 en écoute](../captures/ssh_06_port.png)
 
-Le serveur SSH attend bien des connexions entrantes sur le port 22.
+**Observation :** le port 22 est bien en écoute en IPv4 et IPv6.
 
-## 4. Connexion depuis une machine distante
+## 4. Connexion à distance
 
-### Étape 7 : Première connexion SSH vers le serveur Debian
+### 4.1 Première connexion depuis le client
 
-Depuis le poste client (macOS), on tente une connexion vers une mauvaise adresse (`192.168.1.126`, interrompue), puis on se connecte à la bonne adresse `192.168.1.206`.
+Depuis le poste macOS, j’ai d’abord tenté une mauvaise IP (`192.168.1.126`), puis je me suis connecté à la bonne adresse (`192.168.1.206`).
 
-À la première connexion, SSH affiche l'empreinte de la clé du serveur (ED25519) et demande confirmation. Il faut taper `yes` en entier. Le premier mot de passe est refusé, le second est accepté.
+Commande :
 
 ```bash
 ssh bassirou@192.168.1.206
 ```
 
-```text
-air@192 ~ % ssh bassirou@192.168.1.126
-^C
-air@192 ~ % ssh bassirou@192.168.1.206
-The authenticity of host '192.168.1.206 (192.168.1.206)' can't be established.
-ED25519 key fingerprint is SHA256:zNsXACPSAtKNNy9tDqokX5ZHeyRZq1/ocJ0RzWzAqwA.
-This key is not known by any other names
-Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
-Warning: Permanently added '192.168.1.206' (ED25519) to the list of known hosts.
-bassirou@192.168.1.206's password:
-Permission denied, please try again.
-bassirou@192.168.1.206's password:
-Linux 10 6.12.117+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.117-1 (2026-11-12) x86_64
+![Connexion SSH depuis le client](../captures/ssh_07_connexion_client.png)
 
-The programs included with the Debian GNU/Linux system are free software;
-...
-Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
-permitted by applicable law.
-bassirou@10:~$
-```
+**Observation :** lors de la première connexion, SSH affiche l’empreinte du serveur et demande confirmation (`yes`). Après un mot de passe saisi incorrectement une première fois, la connexion fonctionne et la session s’ouvre sur Debian.
 
-La session distante est bien ouverte sur la machine Debian.
+## 5. Authentification par clé SSH
 
-## 5. Génération d'une paire de clés SSH
+### 5.1 Génération de la paire de clés
 
-### Étape 8 : Création de la clé RSA
+Commande :
 
 ```bash
 ssh-keygen -t rsa
 ```
 
-On accepte l'emplacement par défaut (`/home/bassirou/.ssh/id_rsa`) et on laisse la passphrase vide. SSH génère une clé privée (`id_rsa`) et une clé publique (`id_rsa.pub`).
+![Génération de clé RSA](../captures/ssh_08_keygen.png)
 
-```text
-bassirou@10:~$ ssh-keygen -t rsa
-Generating public/private rsa key pair.
-Enter file in which to save the key (/home/bassirou/.ssh/id_rsa):
-Enter passphrase for "/home/bassirou/.ssh/id_rsa" (empty for no passphrase):
-Enter same passphrase again:
-Your identification has been saved in /home/bassirou/.ssh/id_rsa
-Your public key has been saved in /home/bassirou/.ssh/id_rsa.pub
-The key fingerprint is:
-SHA256:V/dHeA8TBQhG65zUJ8cPi2WRZ0jrgopyBdw879ofTpY bassirou@10
-```
+**Observation :** la paire de clés est générée (clé privée `id_rsa` + clé publique `id_rsa.pub`).
 
-La clé privée ne doit jamais être partagée ; seule la clé publique peut être copiée sur d'autres machines.
+### 5.2 Vérification des fichiers
 
-### Étape 9 : Vérification des fichiers créés
+Commande :
 
 ```bash
 ls
 ```
 
-```text
-bassirou@10:~/.ssh$ ls
-id_rsa  id_rsa.pub
-```
+![Fichiers dans ~/.ssh](../captures/ssh_09_ls_ssh.png)
 
-Les deux fichiers sont bien présents.
+**Observation :** les deux fichiers sont bien présents dans `~/.ssh`.
 
-## 6. Connexion dans l'autre sens : Debian vers le poste client
+## 6. Connexion dans l’autre sens
 
-### Étape 10 : Connexion SSH de Debian vers le Mac
+J’ai aussi testé la connexion depuis Debian vers le poste client.
 
-Depuis la machine Debian, on se connecte au poste client.
+Commande :
 
 ```bash
 ssh air@192.168.1.33
 ```
 
-```text
-bassirou@10:~$ ssh air@192.168.1.33
-Last login: Sun Nov 15 16:54:56 2026 from 192.168.1.206
-air@192 ~ %
-```
+![Connexion Debian vers macOS](../captures/ssh_10_connexion_inverse.png)
 
-La connexion fonctionne dans les deux sens.
+**Observation :** la connexion fonctionne aussi dans l’autre sens.
 
-## 7. Redirection de port (tunnel SSH)
+## 7. Tunnel SSH (redirection de port)
 
-Le tunnel SSH (redirection de port locale) permet d'accéder à un service distant à travers la connexion chiffrée. Avec l'option `-L`, on associe un port local à une adresse et un port distants.
+### 7.1 Création du tunnel
 
-### Étape 11 : Ouverture du tunnel local 1024 vers le port 80
+Commande :
 
 ```bash
 ssh -L 1024:127.0.0.1:80 bassirou@192.168.1.206
 ```
 
-```text
-bassirou@10:~$ ssh -L 1024:127.0.0.1:80 bassirou@192.168.1.206
-bassirou@192.168.1.206's password:
-Linux 10 6.12.117+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.117-1 (2026-11-12) x86_64
-...
-Last login: Sun Nov 15 17:00:52 2026 from 192.168.1.206
-bassirou@10:~$
-```
+![Tunnel SSH](../captures/ssh_11_tunnel.png)
 
-Pendant que cette session reste ouverte, le port local 1024 est transféré vers le port 80 du serveur.
+**Observation :** la session SSH s’ouvre avec la redirection du port local 1024 vers le port 80 du serveur.
 
-### Étape 12 : Installation d'Apache et de MariaDB
+### 7.2 Installation d’Apache et MariaDB
 
-Pour avoir un service à atteindre sur le port 80, on installe Apache2 et MariaDB.
+Commande :
 
 ```bash
 sudo apt install apache2 mariadb-server -y
 ```
 
-```text
-bassirou@10:~$ sudo apt install apache2 mariadb-server -y
-Installing:
-  apache2  mariadb-server
-...
-Summary:
-  Upgrading: 0, Installing: 34, Removing: 0, Not Upgrading: 0
-  Download size: 21.1 MB
-  Space needed: 203 MB / 13.5 GB available
-```
+![Installation Apache MariaDB](../captures/ssh_12_install_apache.png)
 
-### Étape 13 : Nouvelle tentative (port déjà utilisé)
+**Observation :** les services web/base de données sont installés pour les tests.
 
-On relance la même commande de tunnel.
+### 7.3 Cas du port déjà utilisé
 
-```text
-bassirou@10:~$ ssh -L 1024:127.0.0.1:80 bassirou@192.168.1.206
-bassirou@192.168.1.206's password:
-bind [127.0.0.1]:1024: Address already in use
-channel_setup_fwd_listener_tcpip: cannot listen to port: 1024
-Could not request local forwarding.
-...
-bassirou@10:~$
-```
+En relançant la même commande de tunnel, j’ai eu une erreur normale car le port local 1024 était déjà occupé par le tunnel déjà ouvert.
 
-Le port 1024 est déjà occupé par le tunnel ouvert à l'étape 11, qui est toujours actif. La session SSH s'ouvre quand même, mais sans nouvelle redirection.
+![Port 1024 déjà utilisé](../captures/ssh_13_port_used.png)
 
-### Étape 14 : Test du port et accès à MariaDB
+**Observation :** SSH indique `Address already in use` pour le port 1024, ce qui confirme que le premier tunnel était encore actif.
+
+### 7.4 Test du port local et de MariaDB
+
+Commandes :
 
 ```bash
-nc -zv localhost 1024 && sudo mysql
+nc -zv localhost 1024
+sudo mysql
 ```
 
-```text
-bassirou@10:~$ nc -zv localhost 1024
-localhost [127.0.0.1] 1024 (?) open
-bassirou@10:~$ sudo mysql
-Welcome to the MariaDB monitor.  Commands end with ; or \g.
-Your MariaDB connection id is 32
-Server version: 11.8.6-MariaDB-0+deb13u1 from Debian
-...
-MariaDB [(none)]>
-```
+![Test port 1024 et MariaDB](../captures/ssh_14_nc_mysql.png)
 
-Le port 1024 est bien ouvert et le service MariaDB fonctionne.
+**Observation :** le port 1024 répond bien en local et MariaDB est accessible.
 
-### Étape 15 : Test du tunnel avec une requête HTTP
+### 7.5 Test HTTP via le tunnel
+
+Commande :
 
 ```bash
 curl -I http://127.0.0.1:1024
 ```
 
-```text
-bassirou@10:~$ curl -I http://127.0.0.1:1024
-HTTP/1.1 200 OK
-Date: Sun, 15 Nov 2026 17:22:54 GMT
-Server: Apache/2.4.71 (Debian)
-Last-Modified: Sun, 15 Nov 2026 17:06:47 GMT
-ETag: "29cf-66053afc472f4"
-Accept-Ranges: bytes
-Content-Length: 10703
-Vary: Accept-Encoding
-Content-Type: text/html
-```
+![Test HTTP via tunnel SSH](../captures/ssh_15_curl.png)
 
-La requête envoyée au port 1024 local a bien été acheminée par le tunnel SSH jusqu'au serveur Apache du port 80. Le tunnel fonctionne.
+**Observation :** on reçoit une réponse `HTTP/1.1 200 OK` d’Apache. Le tunnel SSH fonctionne bien.
 
-## 8. Récapitulatif des commandes
+## 8. Difficultés rencontrées
 
-| Commande | Rôle |
-|---|---|
-| `sudo apt install ssh` | Installer le client et le serveur SSH |
-| `sudo systemctl enable ssh` | Démarrer SSH automatiquement au boot |
-| `sudo systemctl status ssh` | Voir l'état du service |
-| `netstat -anp \| grep -w 22` | Vérifier l'écoute sur le port 22 |
-| `ssh utilisateur@adresse_ip` | Se connecter à une machine distante |
-| `ssh-keygen -t rsa` | Générer une paire de clés RSA |
-| `ssh -L 1024:127.0.0.1:80 utilisateur@ip` | Créer un tunnel (redirection de port locale) |
-| `sudo apt install apache2 mariadb-server -y` | Installer un serveur web et une base de données |
-| `nc -zv localhost 1024` | Tester si un port est ouvert |
-| `curl -I http://127.0.0.1:1024` | Tester l'accès HTTP via le tunnel |
+- Mauvaise IP au premier essai (`192.168.1.126` au lieu de `192.168.1.206`).
+- À la première connexion, il faut bien taper `yes` en entier pour accepter l’empreinte.
+- Une erreur de mot de passe au début (puis connexion réussie).
+- Erreur `Address already in use` sur le port 1024 quand le tunnel était déjà lancé.
 
-## 9. Difficultés rencontrées
+## 9. Conclusion
 
-- **Mauvaise adresse IP :** la première tentative vers `192.168.1.126` n'a pas abouti ; la connexion a fonctionné avec `192.168.1.206`.
-- **Confirmation de l'empreinte :** SSH exige de taper `yes` en toutes lettres ; `y` n'est pas accepté.
-- **Mot de passe refusé :** une première saisie erronée a produit « Permission denied, please try again » ; la seconde a réussi.
-- **Avertissement de locale :** `setlocale: LC_CTYPE: cannot change locale (UTF-8)` apparaît à chaque connexion (bénin).
-- **Port 1024 déjà utilisé :** le tunnel de l'étape 11 occupait encore le port, d'où l'erreur « Address already in use ».
-
-## 10. Conclusion
-
-Ce TP a permis d'installer et d'activer le serveur OpenSSH sur Debian, de vérifier son bon fonctionnement (service actif, port 22 en écoute), puis de s'y connecter à distance en validant l'empreinte du serveur. Une paire de clés RSA 3072 bits a été générée, une connexion a été établie dans les deux sens entre la machine Debian et le poste client, et un tunnel SSH a été mis en place puis validé par une requête HTTP réussie vers Apache.
+Le TP SSH est fonctionnel : le serveur OpenSSH est installé et actif sur Debian, la connexion distante marche, la paire de clés a été générée, et le tunnel SSH a été testé avec succès (accès Apache via le port local redirigé).
