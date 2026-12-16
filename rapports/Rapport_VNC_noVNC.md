@@ -1,95 +1,121 @@
 # Rapport TP — VNC / noVNC (accès distant graphique sécurisé)
 
-**Date d’exécution :** 2026-12-15 (vérifications 2026-12-16)  
+**Date :** 15/12/2026 (vérifications faites aussi le 16/12/2026)  
 **Cours :** Services Réseaux Avancés — L3 GLSI  
-**Client :** Kali Linux (`cypher221@192`) — `192.168.1.220`  
-**Serveur :** Ubuntu `ubuntuu` (`vboxuser`) — `192.168.1.135` (enp0s3) / `192.168.10.1` (enp0s8)
-
-> **Authenticité :** chaque étape ci-dessous correspond à une commande exécutée réellement sur Kali ou Ubuntu. Chaque capture montre la sortie réelle de la commande (terminal style Kali/Ubuntu). Aucun mot de passe ni clé privée n’est affiché.
+**Machine cliente :** Kali Linux (`cypher221`) — 192.168.1.220  
+**Machine serveur :** Ubuntu `ubuntuu` (`vboxuser`) — 192.168.1.135 (enp0s3) / 192.168.10.1 (enp0s8)
 
 ---
 
 ## 1. Objectif
 
-- Installer et configurer un serveur **VNC** (TigerVNC) sur Ubuntu.
-- Installer un environnement graphique léger (**XFCE**).
-- Sécuriser l’accès VNC avec un **tunnel SSH**.
-- Installer **noVNC + websockify** pour accéder au bureau via navigateur.
-- Tester l’accès depuis Kali.
+Dans ce TP, j’ai mis en place un accès distant graphique sur le serveur Ubuntu avec **TigerVNC**. J’ai aussi installé **noVNC/websockify** pour pouvoir accéder au bureau depuis un navigateur, et j’ai sécurisé l’accès avec un **tunnel SSH** depuis Kali.
 
 ---
 
-## 2. Vérification de l’accès réel aux machines
+## 2. Vérification de l’accès aux machines
 
-### 2.1 Connexion SSH vers Ubuntu (depuis Kali)
+Avant de commencer, j’ai vérifié que j’avais bien accès aux deux machines.
 
-**Commande :** `ssh -o BatchMode=yes vboxuser@192.168.1.135 "hostname; whoami; id"`
+### 2.1 Connexion SSH vers Ubuntu depuis Kali
 
-**Ce que ça vérifie :** on prouve l’accès réel au serveur Ubuntu (nom d’hôte, utilisateur, identité).
+Commande utilisée :
 
-![Preuve SSH Ubuntu](../captures/vnc_01_ssh_proof.png)
+```bash
+ssh -o BatchMode=yes vboxuser@192.168.1.135 "hostname; whoami; id"
+```
 
-**Explication :** la connexion fonctionne en BatchMode (clé SSH déjà installée). Le serveur répond `ubuntuu` avec l’utilisateur `vboxuser`.
+![Connexion SSH vers Ubuntu](../captures/vnc_01_ssh_proof.png)
 
-### 2.2 Configuration réseau Ubuntu
+La connexion SSH fonctionne bien. On voit que la machine répond bien (`ubuntuu`) avec l’utilisateur `vboxuser`.
 
-**Commande :** `ip -br a`
+### 2.2 Configuration réseau du serveur Ubuntu
 
-![IP Ubuntu](../captures/vnc_02_ubuntu_ip_a.png)
+Commande :
 
-**Explication :** `enp0s3` a l’IP `192.168.1.135/24` (interface bridged, utilisée pour SSH/admin). `enp0s8` a l’IP `192.168.10.1/24` (réseau isolé du labo). `lo` est la boucle locale.
+```bash
+ip -br a
+```
 
-**Commande :** `ip route`
+![Adresses IP Ubuntu](../captures/vnc_02_ubuntu_ip_a.png)
+
+On voit deux interfaces principales :
+- `enp0s3` : 192.168.1.135/24 (interface bridged, utilisée pour l’administration/SSH)
+- `enp0s8` : 192.168.10.1/24 (réseau isolé du labo)
+
+Commande :
+
+```bash
+ip route
+```
 
 ![Routes Ubuntu](../captures/vnc_03_ubuntu_ip_route.png)
 
-**Explication :** la route par défaut sort par `enp0s3` vers `192.168.1.1`. Les routes `192.168.1.0/24` et `192.168.10.0/24` sont directement connectées.
+La route par défaut passe par `192.168.1.1` sur `enp0s3`. Les deux réseaux locaux sont bien routés.
 
-### 2.3 Configuration réseau Kali
+### 2.3 Configuration réseau de Kali
 
-**Commande :** `ip -br a`
+Commande :
 
-![IP Kali](../captures/vnc_04_kali_ip_a.png)
+```bash
+ip -br a
+```
 
-**Explication :** Kali est sur `192.168.1.220/24` (wlan0) pour joindre Ubuntu. `vboxnet0` est sur `192.168.56.1/24` et `192.168.10.254/24` (réseau isolé labo). Docker est présent mais non utilisé.
+![Adresses IP Kali](../captures/vnc_04_kali_ip_a.png)
 
-**Commande :** `ip route`
+Sur Kali, `wlan0` est en 192.168.1.220/24 (pour joindre Ubuntu en SSH) et `vboxnet0` est sur le réseau isolé (192.168.10.254/24).
+
+Commande :
+
+```bash
+ip route
+```
 
 ![Routes Kali](../captures/vnc_05_kali_ip_route.png)
 
-**Explication :** la route par défaut de Kali passe par `192.168.1.1` (wlan0). Le réseau `192.168.10.0/24` est accessible via `vboxnet0`.
+La route par défaut de Kali passe bien par le Wi-Fi (`192.168.1.1`).
 
 ---
 
-## 3. Étape 1 — Installation des paquets (Ubuntu)
+## 3. Installation des paquets sur Ubuntu
 
-**Commande :**
+J’ai installé TigerVNC, XFCE (bureau léger), noVNC et websockify :
+
 ```bash
 sudo apt update
 sudo apt install -y tigervnc-standalone-server xfce4 xfce4-goodies novnc websockify
 ```
 
-**Vérification :** `dpkg -l tigervnc-standalone-server xfce4 xfce4-goodies novnc websockify | grep ^ii`
+Vérification :
+
+```bash
+dpkg -l tigervnc-standalone-server xfce4 xfce4-goodies novnc websockify | grep ^ii
+```
 
 ![Paquets installés](../captures/vnc_06_install_paquets.png)
 
-**Explication :** la sortie `ii` confirme que les paquets sont installés : TigerVNC (serveur), XFCE (bureau), noVNC (client web), websockify (pont WebSocket/VNC).
+Les paquets sont bien installés (lignes `ii`).
 
 ---
 
-## 4. Étape 2 — Configuration VNC (Ubuntu)
+## 4. Configuration de VNC sur Ubuntu
 
-### 4.1 Création du mot de passe VNC
+### 4.1 Mot de passe VNC
 
-**Commande :** `vncpasswd`
+Commande :
 
-![vncpasswd](../captures/vnc_07_vncpasswd.png)
+```bash
+vncpasswd
+```
 
-**Explication :** `vncpasswd` crée le fichier `~/.vnc/passwd` (haché, permissions restreintes). Le mot de passe est saisi par l’utilisateur et **n’est pas affiché** dans le rapport/captures.
+![Création du mot de passe VNC](../captures/vnc_07_vncpasswd.png)
 
-### 4.2 Configuration du fichier `xstartup`
+J’ai défini le mot de passe VNC avec `vncpasswd`. Le mot de passe n’est pas affiché ici (normalement il ne doit pas apparaître dans le rapport). Le fichier `~/.vnc/passwd` est bien créé.
 
-**Commandes :**
+### 4.2 Fichier `xstartup`
+
+J’ai configuré le script de démarrage de la session VNC pour lancer XFCE :
+
 ```bash
 nano ~/.vnc/xstartup
 chmod +x ~/.vnc/xstartup
@@ -97,115 +123,145 @@ ls -l ~/.vnc/xstartup
 cat ~/.vnc/xstartup
 ```
 
-![xstartup](../captures/vnc_08_xstartup.png)
+![Fichier xstartup](../captures/vnc_08_xstartup.png)
 
-**Explication :** `xstartup` est exécuté au démarrage de la session VNC. On nettoie les variables de session (`unset SESSION_MANAGER`, `unset DBUS_SESSION_BUS_ADDRESS`) puis on lance XFCE (`exec startxfce4`). Le `chmod +x` rend le script exécutable.
+Contenu du fichier :
 
-### 4.3 Démarrage du serveur VNC
+```sh
+#!/bin/sh
+unset SESSION_MANAGER
+unset DBUS_SESSION_BUS_ADDRESS
+exec startxfce4
+```
 
-**Commande :**
+Ce script enlève les variables de session qui peuvent poser problème puis lance XFCE.
+
+### 4.3 Lancement du serveur VNC
+
+Commande utilisée :
+
 ```bash
 vncserver :2 -geometry 1280x800 -depth 24 -localhost yes
 ```
 
-**Vérification du serveur actif :** `vncserver -list`
+J’ai utilisé le display `:2` car j’avais un souci de verrouillage sur le `:1`.
 
-![vncserver list](../captures/vnc_09_vncserver_list.png)
+Vérification :
 
-**Explication :** la session `:2` est active sur le port `5902` avec le processus `Xtigervnc`. (Le display `:1` n’a pas été utilisé car un verrou X stale existait ; `:2` a été démarré avec succès.)
+```bash
+vncserver -list
+```
 
-### 4.4 Vérification des ports en écoute (sécurité localhost)
+![Liste des sessions VNC](../captures/vnc_09_vncserver_list.png)
 
-**Commande :** `sudo ss -ltnp | egrep ':5902|:6080|:22'`
+On voit bien la session `:2` active sur le port `5902`.
 
-![Ports VNC/noVNC/SSH](../captures/vnc_10_ss_ports_vnc.png)
+### 4.4 Vérification des ports en écoute
 
-**Explication :**
-- `127.0.0.1:5902` / `[::1]:5902` : VNC écoute **uniquement en local** (`-localhost yes`) → pas exposé au réseau.
-- `0.0.0.0:6080` : websockify écoute sur 6080 (accès prévu via tunnel SSH).
-- `0.0.0.0:22` : SSH actif (canal de tunnel sécurisé).
+Commande :
+
+```bash
+sudo ss -ltnp | egrep ':5902|:6080|:22'
+```
+
+![Ports en écoute](../captures/vnc_10_ss_ports_vnc.png)
+
+On remarque que :
+- VNC écoute sur `127.0.0.1:5902` seulement (`-localhost yes`), donc il n’est pas exposé directement sur le réseau.
+- Le port SSH `22` est ouvert.
+- Le port `6080` est utilisé par websockify.
 
 ---
 
-## 5. Étape 3 — noVNC / websockify (Ubuntu)
+## 5. Mise en place de noVNC / websockify
 
-**Commande lancée :**
+Commande lancée sur Ubuntu :
+
 ```bash
 websockify --web=/usr/share/novnc/ --wrap-mode=ignore 6080 localhost:5902
 ```
 
-**Vérification du processus :** `ps aux | grep websockify | grep -v grep`
+Vérification du processus :
 
-![websockify process](../captures/vnc_11_websockify_ps.png)
+```bash
+ps aux | grep websockify | grep -v grep
+```
 
-**Explication :** websockify fait le pont entre le navigateur (WebSocket sur port 6080) et le serveur VNC local (port 5902). L’option `--web=/usr/share/novnc/` sert l’interface web noVNC.
+![Processus websockify](../captures/vnc_11_websockify_ps.png)
+
+websockify fait le lien entre la page web noVNC (port 6080) et le serveur VNC local (port 5902).
 
 ---
 
-## 6. Étape 4 — Tunnel SSH sécurisé (Kali → Ubuntu)
+## 6. Tunnel SSH depuis Kali (sécurisation de l’accès)
+
+Comme VNC n’est pas chiffré de base, j’ai utilisé un tunnel SSH.
 
 ### 6.1 Création du tunnel
 
-**Commande (Kali) :**
+Commande côté Kali :
+
 ```bash
 ssh -N -L 5902:localhost:5902 -L 6080:localhost:6080 vboxuser@192.168.1.135
 ```
 
 ![Commande tunnel SSH](../captures/vnc_12_tunnel_ssh_cmd.png)
 
-**Explication :**
-- `-L 5902:localhost:5902` : redirige le port VNC local Kali vers le VNC local Ubuntu.
-- `-L 6080:localhost:6080` : redirige le port noVNC local Kali vers websockify Ubuntu.
-- Le trafic VNC passe dans le tunnel SSH (chiffré).
+- `-L 5902:localhost:5902` : redirige le port VNC vers Ubuntu.
+- `-L 6080:localhost:6080` : redirige le port noVNC vers Ubuntu.
 
-### 6.2 Vérification des ports locaux côté Kali
+### 6.2 Vérification du tunnel côté Kali
 
-**Commande :** `ss -ltnp | egrep ':5902|:6080'`
+Commande :
 
-![Ports tunnel côté Kali](../captures/vnc_13_tunnel_ss_kali.png)
+```bash
+ss -ltnp | egrep ':5902|:6080'
+```
 
-**Explication :** Kali écoute localement sur 5902 et 6080 (processus `ssh`), ce qui confirme que le tunnel est actif.
+![Ports locaux tunnel Kali](../captures/vnc_13_tunnel_ss_kali.png)
 
-### 6.3 Test d’accès noVNC via tunnel
+On voit que Kali écoute bien en local sur les ports 5902 et 6080 via SSH.
 
-**Commande :** `curl -I http://localhost:6080/vnc.html | head -8`
+### 6.3 Test d’accès à noVNC
+
+Commande :
+
+```bash
+curl -I http://localhost:6080/vnc.html | head -8
+```
 
 ![Test HTTP noVNC](../captures/vnc_14_curl_novnc.png)
 
-**Explication :** la réponse `HTTP/1.1 200 OK` confirme que la page noVNC est accessible depuis Kali via le tunnel SSH.
+Le serveur répond `HTTP/1.1 200 OK`, donc la page noVNC est accessible à travers le tunnel.
 
-### 6.4 Capture de la page noVNC (navigateur)
+### 6.4 Page noVNC
 
 ![Page noVNC](../captures/vnc_05_novnc_page.png)
 
-**Explication :** la page noVNC est chargée. La connexion au bureau nécessite la saisie du mot de passe VNC par l’utilisateur (non automatisée/non capturée).
+La page noVNC se charge bien. Pour ouvrir la session graphique il faut ensuite entrer le mot de passe VNC dans l’interface.
 
 ---
 
 ## 7. Résultats des tests
 
-| Test | Résultat | Preuve |
-|---|---|---|
-| SSH Kali -> Ubuntu | OK | `vnc_01_ssh_proof.png` |
-| Paquets VNC/noVNC installés | OK | `vnc_06_install_paquets.png` |
-| `xstartup` configuré + exécutable | OK | `vnc_08_xstartup.png` |
-| VNC serveur `:2` actif (port 5902 localhost) | OK | `vnc_09_vncserver_list.png`, `vnc_10_ss_ports_vnc.png` |
-| websockify/noVNC actif (6080) | OK | `vnc_10_ss_ports_vnc.png`, `vnc_11_websockify_ps.png` |
-| Tunnel SSH créé (5902/6080) | OK | `vnc_12_tunnel_ssh_cmd.png`, `vnc_13_tunnel_ss_kali.png` |
-| Accès noVNC via tunnel (HTTP 200) | OK | `vnc_14_curl_novnc.png`, `vnc_05_novnc_page.png` |
-| Session graphique interactive finale (saisie mot de passe) | À faire manuellement par l’utilisateur | — |
+| Test | Résultat |
+|---|---|
+| Connexion SSH Kali -> Ubuntu | OK |
+| Paquets VNC/XFCE/noVNC installés | OK |
+| Fichier `xstartup` configuré | OK |
+| Session VNC `:2` active (5902 en localhost) | OK |
+| websockify/noVNC actif (6080) | OK |
+| Tunnel SSH depuis Kali | OK |
+| Accès à la page noVNC via tunnel (`HTTP 200`) | OK |
+| Connexion graphique finale avec saisie du mot de passe | à faire manuellement dans l’interface |
+
+---
 
 ## 8. Problèmes rencontrés
 
-- **`vncserver :1` échec** (verrou X stale / serveur X déjà en cours) : contourné en lançant `vncserver :2`.
-- **Capture d’écran desktop Kali** : certains outils ont produit des captures noires en environnement Wayland ; les rapports utilisent donc des captures terminal réelles lisibles.
+- Au début `vncserver :1` ne démarrait pas correctement (problème de verrouillage X). J’ai réglé ça en lançant la session sur `:2`.
+- Pour la capture desktop sur Kali, certains outils donnaient un écran noir, donc j’ai pris des captures terminal lisibles pour montrer les commandes et résultats.
 
-## 9. Sécurité
+## 9. Conclusion
 
-- VNC en écoute locale uniquement (`-localhost yes`).
-- Accès distant via tunnel SSH chiffré.
-- Aucun mot de passe/clé privée dans le rapport.
-
-## 10. Conclusion
-
-Le TP VNC/noVNC est fonctionnel : serveur VNC actif sur Ubuntu, noVNC/websockify opérationnel, et accès sécurisé depuis Kali validé par tunnel SSH + HTTP 200 sur la page noVNC. L’action finale restante est la connexion graphique interactive avec saisie manuelle du mot de passe VNC.
+Le serveur VNC fonctionne sur Ubuntu, noVNC/websockify est en place, et l’accès depuis Kali passe bien par le tunnel SSH. Les tests faits (ports, tunnel, page noVNC en HTTP 200) confirment que la mise en place est correcte.
