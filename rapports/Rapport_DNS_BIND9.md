@@ -1,35 +1,43 @@
 # Rapport TP — DNS (BIND9) : zone directe et zone inverse
 
-**Date d’exécution :** 2026-12-15 (vérifications du 2026-12-16)  
+**Date d’exécution :** 2026-12-15 (vérifications 2026-12-16)  
 **Cours :** Services Réseaux Avancés — L3 GLSI  
-**Serveur DNS :** Ubuntu `ubuntuu` — `192.168.10.1` (enp0s8, réseau isolé)  
-**Client de test :** Kali — `192.168.10.254` (vboxnet0, même réseau isolé)  
+**Serveur DNS :** Ubuntu `ubuntuu` (`vboxuser`) — `192.168.10.1` (enp0s8, réseau isolé)  
+**Client de test :** Kali (`cypher221@192`) — `192.168.10.254` (vboxnet0, réseau isolé)
 
-> **Authenticité :** toutes les commandes ont été exécutées réellement sur Ubuntu (SSH) et Kali. Les captures ci-dessous sont des captures terminal réelles (sorties observées). Aucun mot de passe/clé privée n’est inclus.
+> **Authenticité :** chaque étape ci-dessous correspond à une commande exécutée réellement sur Kali ou Ubuntu. Chaque capture montre la sortie réelle. Aucun mot de passe ni clé privée n’est affiché.
 
 ---
 
-## 1. Objectif du TP
+## 1. Objectif
 
-Installer et configurer **BIND9** pour :
-- créer une **zone directe** (nom → adresse IP) ;
-- créer une **zone inverse** (adresse IP → nom) ;
-- valider la configuration (`named-checkconf`, `named-checkzone`) ;
-- tester la résolution depuis le client Kali avec `dig`.
+- Installer et configurer **BIND9** sur Ubuntu.
+- Créer une **zone directe** `polytech.local` (nom → IP).
+- Créer une **zone inverse** `10.168.192.in-addr.arpa` (IP → nom).
+- Vérifier la syntaxe/configuration.
+- Tester la résolution depuis Kali avec `dig`.
 
-## 2. Environnement réseau réel
+---
 
-Le DNS est testé sur le réseau isolé du labo (host-only VirtualBox `vboxnet0`), séparé du LAN 192.168.1.x.
+## 2. Vérification du réseau (préalable)
 
-**Réseau Ubuntu (serveur DNS) :**
+### 2.1 Réseau Ubuntu (serveur DNS)
 
-![Réseau Ubuntu](../captures/vnc_02_reseau_ubuntu.png)
+**Commande :** `ip -br a`
 
-**Réseau Kali (client DNS) :**
+![IP Ubuntu](../captures/vnc_02_ubuntu_ip_a.png)
 
-![Réseau Kali](../captures/vnc_03_reseau_kali.png)
+**Explication :** le serveur DNS Ubuntu possède `192.168.10.1/24` sur `enp0s8` (réseau isolé labo) — c’est l’adresse sur laquelle BIND répondra pour le test. `192.168.1.135/24` sur `enp0s3` sert à l’administration SSH.
 
-**Explication :** le serveur DNS répond sur `192.168.10.1` (enp0s8). Kali utilise `192.168.10.254` sur `vboxnet0` pour interroger le DNS du labo. L’interface `enp0s3` (192.168.1.135) reste l’interface bridged d’administration (non utilisée pour ce test DNS).
+### 2.2 Réseau Kali (client DNS)
+
+**Commande :** `ip -br a`
+
+![IP Kali](../captures/vnc_04_kali_ip_a.png)
+
+**Explication :** Kali possède `192.168.10.254/24` sur `vboxnet0` (même réseau isolé que le serveur). Les requêtes DNS de test seront envoyées vers `192.168.10.1`.
+
+---
 
 ## 3. Étape 1 — Installation de BIND9 (Ubuntu)
 
@@ -37,122 +45,154 @@ Le DNS est testé sur le réseau isolé du labo (host-only VirtualBox `vboxnet0`
 ```bash
 sudo apt update
 sudo apt install -y bind9 bind9-utils dnsutils
-sudo systemctl enable --now bind9
 ```
 
-**Vérification du service (état réel) :**
-- BIND9 installé (`named -v` : BIND 9.20.x).
-- service `bind9` actif.
+**Vérification :** `dpkg -l bind9 bind9-utils dnsutils | grep ^ii`
 
-*(La preuve de l’état actif apparaît dans la capture “checks BIND9” à l’étape 4.)*
+![Installation BIND9](../captures/dns_01_install_bind.png)
+
+**Explication :** les paquets `bind9` (serveur DNS), `bind9-utils` (outils comme `named-checkconf/checkzone`) et `dnsutils` (outils DNS) sont installés (`ii`).
+
+---
 
 ## 4. Étape 2 — Configuration de BIND9
 
-### 4.1 `named.conf.options` et `named.conf.local`
+### 4.1 Fichier `/etc/bind/named.conf.options`
 
-**Preuve réelle (fichiers de configuration) :**
+**Commande :** `sudo cat /etc/bind/named.conf.options`
 
-![Configuration BIND9 options et local](../captures/dns_01_conf_bind.png)
+![named.conf.options](../captures/dns_02_named_options.png)
 
-**Explication détaillée :**
+**Explication :**
+- `directory "/var/cache/bind";` : répertoire de travail.
+- `listen-on { 127.0.0.1; 192.168.10.1; 192.168.1.135; };` : BIND écoute sur localhost et les IP du serveur (dont `192.168.10.1` du labo).
+- `allow-query { any; };` : accepte les requêtes (contexte TP/labo).
+- `allow-recursion { 127.0.0.0/8; 192.168.10.0/24; 192.168.1.0/24; };` : récursion limitée aux réseaux locaux.
+- `forwarders { 1.1.1.1; 8.8.8.8; };` : redirection des requêtes non locales.
+- `dnssec-validation auto;` : validation DNSSEC.
 
-Dans `named.conf.options` :
-- `directory "/var/cache/bind";` : répertoire de travail de BIND.
-- `listen-on { 127.0.0.1; 192.168.10.1; 192.168.1.135; };` : BIND écoute en IPv4 sur localhost et les IP du serveur (dont l’IP du labo 192.168.10.1).
-- `allow-query { any; };` : autorise les requêtes DNS (adapté au labo ; en prod on restreindrait).
-- `allow-recursion { 127.0.0.0/8; 192.168.10.0/24; 192.168.1.0/24; };` : limite la récursion aux réseaux locaux.
-- `forwarders { 1.1.1.1; 8.8.8.8; };` : redirige les requêtes externes vers des résolveurs publics.
-- `dnssec-validation auto;` : validation DNSSEC automatique.
+### 4.2 Fichier `/etc/bind/named.conf.local` (déclaration des zones)
 
-Dans `named.conf.local` :
-- déclare la **zone directe** `polytech.local` (type master) avec le fichier `/etc/bind/zones/db.polytech.local`.
-- déclare la **zone inverse** `10.168.192.in-addr.arpa` (type master) avec le fichier `/etc/bind/zones/db.192.168.10`.
-- Le nom de la zone inverse correspond au réseau `192.168.10.0/24` écrit en ordre inverse (`10.168.192`).
+**Commande :** `sudo cat /etc/bind/named.conf.local`
 
-### 4.2 Fichiers de zone
+![named.conf.local](../captures/dns_03_named_local.png)
 
-**Preuve réelle (zone directe + inverse) :**
+**Explication :**
+- Zone directe `polytech.local` (master) → fichier `/etc/bind/zones/db.polytech.local`.
+- Zone inverse `10.168.192.in-addr.arpa` (master) → fichier `/etc/bind/zones/db.192.168.10` (inverse de `192.168.10.0/24`).
 
-![Fichiers de zones DNS](../captures/dns_02_fichiers_zones.png)
+### 4.3 Fichier de zone directe
 
-**Explication — zone directe `db.polytech.local` :**
-- `$TTL 3600` : durée de cache par défaut (1h).
-- `SOA ns1.polytech.local. admin.polytech.local.` : enregistrement d’autorité (serveur principal + contact admin).
-- `Serial 2026121501` : numéro de série (à incrémenter à chaque modification).
-- `NS ns1.polytech.local.` : serveur DNS autoritaire de la zone.
-- `A` : associe un nom à une IPv4.
-  - `ns1` → `192.168.10.1` (serveur DNS)
-  - `www` → `192.168.10.1`
-  - `srv-dhcp` → `192.168.10.1`
-- Le point final sur les FQDN (`ns1.polytech.local.`) évite que BIND ajoute le nom de zone.
+**Commande :** `sudo cat /etc/bind/zones/db.polytech.local`
 
-**Explication — zone inverse `db.192.168.10` :**
-- Même SOA/NS pour la cohérence.
-- `PTR` : associe une IP (dernier octet) à un nom.
-  - `1` → `ns1.polytech.local.` (correspond à 192.168.10.1)
-  - `1` → `www.polytech.local.`
-- La zone inverse permet les requêtes `dig -x 192.168.10.1`.
+![Zone directe](../captures/dns_04_zone_directe.png)
 
-## 5. Étape 3 — Vérification de la configuration et redémarrage
+**Explication :**
+- `SOA` définit le serveur principal (`ns1.polytech.local.`) et le contact admin.
+- `Serial 2026121501` : version de la zone.
+- `@ IN NS ns1.polytech.local.` : serveur DNS autoritaire.
+- Enregistrements `A` : `ns1` → `192.168.10.1`, `www` → `192.168.10.1`, `srv-dhcp` → `192.168.10.1`.
 
-**Commandes exécutées :**
+### 4.4 Fichier de zone inverse
+
+**Commande :** `sudo cat /etc/bind/zones/db.192.168.10`
+
+![Zone inverse](../captures/dns_05_zone_inverse.png)
+
+**Explication :**
+- `PTR` mappe l’IP vers le nom.
+- `1 IN PTR ns1.polytech.local.` = `192.168.10.1` → `ns1.polytech.local`.
+- `1 IN PTR www.polytech.local.` = `192.168.10.1` → `www.polytech.local`.
+
+---
+
+## 5. Étape 3 — Vérification de la configuration
+
+### 5.1 Vérification de la syntaxe globale
+
+**Commande :** `sudo named-checkconf && echo OK`
+
+![named-checkconf](../captures/dns_06_named_checkconf.png)
+
+**Explication :** aucune erreur affichée et `OK` retourné → syntaxe correcte.
+
+### 5.2 Vérification de la zone directe
+
+**Commande :** `sudo named-checkzone polytech.local /etc/bind/zones/db.polytech.local`
+
+![checkzone directe](../captures/dns_07_checkzone_directe.png)
+
+**Explication :** `loaded serial 2026121501` puis `OK` → zone directe valide.
+
+### 5.3 Vérification de la zone inverse
+
+**Commande :** `sudo named-checkzone 10.168.192.in-addr.arpa /etc/bind/zones/db.192.168.10`
+
+![checkzone inverse](../captures/dns_08_checkzone_inverse.png)
+
+**Explication :** `loaded serial 2026121501` puis `OK` → zone inverse valide.
+
+### 5.4 Redémarrage/état du service BIND9
+
+**Commandes :**
 ```bash
-sudo named-checkconf
-sudo named-checkzone polytech.local /etc/bind/zones/db.polytech.local
-sudo named-checkzone 10.168.192.in-addr.arpa /etc/bind/zones/db.192.168.10
 sudo systemctl restart bind9
 sudo systemctl is-active bind9
+sudo ss -tulnp | grep ':53'
 ```
 
-**Preuve réelle :**
+![Statut bind9](../captures/dns_09_bind_status_ss.png)
 
-![Checks BIND9](../captures/dns_03_checks_bind.png)
+**Explication :** le service est `active` et `named` écoute sur le port 53 (TCP/UDP), ce qui confirme que le serveur DNS est en service.
 
-**Explication détaillée :**
-- `named-checkconf` sans sortie d’erreur = syntaxe des fichiers de conf OK.
-- `named-checkzone ...` affiche `loaded serial 2026121501` puis `OK` pour chaque zone : les fichiers de zone sont valides.
-- `systemctl is-active bind9` renvoie `active` : le service DNS tourne.
+---
 
-## 6. Étape 4 — Tests de résolution (depuis Kali)
+## 6. Étape 4 — Tests de résolution depuis Kali
 
-**Commandes exécutées depuis Kali (client) :**
-```bash
-dig @192.168.10.1 ns1.polytech.local A +noall +answer +comments
-dig @192.168.10.1 www.polytech.local A +short
-dig @192.168.10.1 -x 192.168.10.1 +noall +answer +comments
-```
+### 6.1 Test résolution directe (enregistrement A `ns1`)
 
-**Preuve réelle (tests depuis Kali) :**
+**Commande :** `dig @192.168.10.1 ns1.polytech.local A +noall +answer +comments`
 
-![Tests dig depuis Kali](../captures/dns_04_tests_dig_kali.png)
+![dig ns1](../captures/dns_10_dig_ns1.png)
 
-**Explication détaillée des résultats :**
-- `@192.168.10.1` : on interroge directement le serveur BIND9 Ubuntu sur le réseau isolé.
-- `status: NOERROR` : la résolution a réussi.
-- `flags: qr aa rd ra` : `aa` = *Authoritative Answer* (le serveur fait autorité pour la zone) — preuve que c’est bien notre BIND9 qui répond.
-- `ns1.polytech.local.` → `192.168.10.1` : résolution directe OK.
-- `www.polytech.local.` → `192.168.10.1` : résolution directe OK.
-- `-x 192.168.10.1` renvoie `ns1.polytech.local.` et `www.polytech.local.` : résolution inverse OK (PTR).
-- L’avertissement `.local` (réservé mDNS) est normal dans ce labo ; le résultat est correct.
+**Explication :** `@192.168.10.1` interroge notre serveur BIND. La réponse `NOERROR` avec `aa` (authoritative answer) montre que la zone `polytech.local` est bien servie par notre serveur ; `ns1.polytech.local` résout vers `192.168.10.1`.
+
+### 6.2 Test résolution directe (`www`)
+
+**Commande :** `dig @192.168.10.1 www.polytech.local A +short`
+
+![dig www](../captures/dns_11_dig_www.png)
+
+**Explication :** `www.polytech.local` renvoie `192.168.10.1` (résolution directe OK).
+
+### 6.3 Test résolution inverse (PTR)
+
+**Commande :** `dig @192.168.10.1 -x 192.168.10.1 +noall +answer +comments`
+
+![dig reverse](../captures/dns_12_dig_reverse.png)
+
+**Explication :** la requête inverse (`-x`) sur `192.168.10.1` renvoie les PTR `ns1.polytech.local.` et `www.polytech.local.` avec `NOERROR` → résolution inverse OK.
+
+---
 
 ## 7. Résultats observés
 
-| Test | Attendu | Observé | Statut |
+| Test | Commande | Résultat observé | Statut |
 |---|---|---|---|
-| Syntaxe BIND | pas d’erreur | `named-checkconf` OK | Réussi |
-| Zone directe | serial chargé + OK | `loaded serial 2026121501` / OK | Réussi |
-| Zone inverse | serial chargé + OK | `loaded serial 2026121501` / OK | Réussi |
-| Service BIND9 | actif | `active` | Réussi |
-| Résolution directe ns1 (Kali) | 192.168.10.1 | 192.168.10.1 (NOERROR, aa) | Réussi |
-| Résolution directe www (Kali) | 192.168.10.1 | 192.168.10.1 | Réussi |
-| Résolution inverse (Kali) | nom(s) PTR | ns1.polytech.local., www.polytech.local. | Réussi |
+| Installation BIND9 | `dpkg -l ...` | paquets installés | Réussi |
+| Syntaxe config | `named-checkconf` | OK | Réussi |
+| Zone directe | `named-checkzone polytech.local ...` | serial 2026121501 / OK | Réussi |
+| Zone inverse | `named-checkzone 10.168.192.in-addr.arpa ...` | serial 2026121501 / OK | Réussi |
+| Service DNS | `systemctl is-active bind9` | active | Réussi |
+| Résolution directe ns1 | `dig @192.168.10.1 ns1...` | 192.168.10.1, NOERROR, aa | Réussi |
+| Résolution directe www | `dig @192.168.10.1 www...` | 192.168.10.1 | Réussi |
+| Résolution inverse | `dig @192.168.10.1 -x 192.168.10.1` | PTR ns1/www.polytech.local | Réussi |
 
-## 8. Problèmes rencontrés / remarques
+## 8. Problèmes / remarques
 
-- **`.local` réservé mDNS** : avertissement de `dig`, mais la résolution DNS BIND fonctionne correctement dans ce contexte de TP.
-- **Zone inverse limitée au réseau de labo** : la zone inverse couvre `192.168.10.0/24` (réseau isolé). L’IP bridged `192.168.1.135` n’a pas de PTR dans cette zone.
-- **Sécurité** : récursion limitée aux réseaux locaux ; en production, restreindre aussi `allow-query` et le transfert de zone.
+- Avertissement `dig` sur `.local` réservé au mDNS : attendu en labo, mais la résolution BIND fonctionne.
+- Zone inverse créée pour le réseau de labo `192.168.10.0/24` (pas pour 192.168.1.0/24).
 
 ## 9. Conclusion
 
-Le TP DNS a été réalisé avec succès sur les machines réelles : BIND9 installé et configuré sur Ubuntu, zone directe `polytech.local` et zone inverse `10.168.192.in-addr.arpa` créées et validées (`checkconf/checkzone OK`), service actif, et résolutions directe/inverse confirmées depuis Kali (`dig @192.168.10.1`).
+BIND9 est installé, configuré et validé sur Ubuntu. Les zones directe et inverse fonctionnent et les tests `dig` depuis Kali confirment la résolution correcte (directe + inverse) via le serveur `192.168.10.1`.
