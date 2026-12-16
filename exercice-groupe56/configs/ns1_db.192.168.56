@@ -1,0 +1,9 @@
+$TTL 3600
+@ IN SOA ns1.group56.lab. admin.group56.lab. (
+  2026121604 3600 900 1209600 300 )
+  IN NS ns1.group56.lab.
+10 IN PTR ns1.group56.lab.
+11 IN PTR ns2.group56.lab.
+5 IN PTR dhcp.group56.lab.
+20 IN PTR srv-web.group56.lab.
+100 IN PTR client1.group56.lab.

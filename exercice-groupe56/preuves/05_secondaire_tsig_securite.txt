@@ -1,0 +1,64 @@
+$ bash -lc dig @192.168.56.11 group56.lab SOA +short; dig @192.168.56.11 securetest.group56.lab +short; dig @192.168.56.11 client1.group56.lab +short
+ns1.group56.lab. admin.group56.lab. 2026121604 3600 900 1209600 300
+192.168.56.31
+192.168.56.100
+[exit=0]
+
+$ bash -lc dig @192.168.56.10 group56.lab AXFR +time=2 +tries=1 +comments
+
+; <<>> DiG 9.20.31-1-Debian <<>> @192.168.56.10 group56.lab AXFR +time=2 +tries=1 +comments
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: REFUSED, id: 25142
+;; flags: qr ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 971f5055c3aa3fb3010000006b22f8124e3d90b8c20c2f2e (good)
+; EDE: 18 (Prohibited)
+; Transfer failed.
+[exit=0]
+
+$ bash -lc dig @192.168.56.10 version.bind chaos txt +noall +answer
+version.bind.		0	CH	TXT	"none"
+[exit=0]
+
+$ ssh -o BatchMode=yes -p 2221 vboxuser@127.0.0.1 sudo ufw status verbose
+État : actif
+Journalisation : on (low)
+Par défaut : deny (incoming), allow (outgoing), disabled (routed)
+Nouveaux profils : skip
+
+Vers                       Action      De
+----                       ------      --
+22/tcp (OpenSSH)           ALLOW IN    Anywhere
+53/udp                     ALLOW IN    192.168.56.0/24
+53/tcp                     ALLOW IN    192.168.56.0/24
+22/tcp (OpenSSH (v6))      ALLOW IN    Anywhere (v6)
+[exit=0]
+
+$ ssh -o BatchMode=yes -p 2222 vboxuser@127.0.0.1 sudo ufw status verbose
+État : actif
+Journalisation : on (low)
+Par défaut : deny (incoming), allow (outgoing), disabled (routed)
+Nouveaux profils : skip
+
+Vers                       Action      De
+----                       ------      --
+22/tcp (OpenSSH)           ALLOW IN    Anywhere
+53/udp                     ALLOW IN    192.168.56.0/24
+53/tcp                     ALLOW IN    192.168.56.0/24
+22/tcp (OpenSSH (v6))      ALLOW IN    Anywhere (v6)
+[exit=0]
+
+$ ssh -o BatchMode=yes -p 2222 vboxuser@127.0.0.1 sudo journalctl -u named --since "20 min ago" --no-pager | grep -E "transferred serial 2026121604: TSIG|Transfer status: success" | tail -8
+déc. 16 20:24:30 ns2 named[3691]: 0x7997b652ba00: transfer of '56.168.192.in-addr.arpa/IN' from 192.168.56.10#53: Transfer status: success
+déc. 16 20:24:30 ns2 named[3691]: 0x7997b652c400: transfer of 'group56.lab/IN' from 192.168.56.10#53: Transfer status: success
+déc. 16 20:26:52 ns2 named[4506]: 0x778685b2ba00: transfer of '56.168.192.in-addr.arpa/IN' from 192.168.56.10#53: Transfer status: success
+déc. 16 20:26:53 ns2 named[4506]: 0x778685b2c400: transfer of 'group56.lab/IN' from 192.168.56.10#53: Transfer status: success
+déc. 16 20:35:43 ns2 named[4506]: zone 56.168.192.in-addr.arpa/IN: transferred serial 2026121604: TSIG 'transfer-group56'
+déc. 16 20:35:43 ns2 named[4506]: 0x778685b2ba00: transfer of '56.168.192.in-addr.arpa/IN' from 192.168.56.10#53: Transfer status: success
+déc. 16 20:35:43 ns2 named[4506]: zone group56.lab/IN: transferred serial 2026121604: TSIG 'transfer-group56'
+déc. 16 20:35:43 ns2 named[4506]: 0x778685b2c400: transfer of 'group56.lab/IN' from 192.168.56.10#53: Transfer status: success
+[exit=0]

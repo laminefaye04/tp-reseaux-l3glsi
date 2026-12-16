@@ -1,0 +1,12 @@
+include "/etc/bind/tsig.key";
+server 192.168.56.10 { keys { "transfer-group56"; }; };
+zone "group56.lab" {
+    type secondary;
+    file "/var/cache/bind/slave/db.group56.lab";
+    primaries { 192.168.56.10 key "transfer-group56"; };
+};
+zone "56.168.192.in-addr.arpa" {
+    type secondary;
+    file "/var/cache/bind/slave/db.192.168.56";
+    primaries { 192.168.56.10 key "transfer-group56"; };
+};

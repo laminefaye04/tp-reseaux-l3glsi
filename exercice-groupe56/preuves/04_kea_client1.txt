@@ -1,0 +1,32 @@
+$ bash -lc nmcli -f GENERAL.STATE,GENERAL.CONNECTION,IP4.ADDRESS,IP4.DNS,IP4.DOMAIN device show vboxnet0
+GENERAL.STATE:                          100 (connecté)
+GENERAL.CONNECTION:                     group56-client1
+IP4.ADDRESS[1]:                         192.168.56.100/24
+IP4.DNS[1]:                             192.168.56.10
+IP4.DNS[2]:                             192.168.56.11
+IP4.DOMAIN[1]:                          group56.lab
+[exit=0]
+
+$ ssh -o BatchMode=yes -p 2223 vboxuser@127.0.0.1 sudo grep '^192.168.56.100,' /var/lib/kea/kea-leases4.csv
+192.168.56.100,0a:00:27:00:00:00,01:0a:00:27:00:00:00,3600,1797456886,56,0,0,client1,0,,0
+[exit=0]
+
+$ ssh -o BatchMode=yes -p 2223 vboxuser@127.0.0.1 sudo journalctl -u kea-dhcp4-server --since "15 min ago" --no-pager | grep LEASE_ALLOC | tail -5
+déc. 16 20:34:46 dhcp kea-dhcp4[4406]: 2026-12-16 20:34:46.369 INFO  [kea-dhcp4.leases/4406.126798060828352] DHCP4_LEASE_ALLOC [hwtype=1 0a:00:27:00:00:00], cid=[01:0a:00:27:00:00:00], tid=0x8b7dd5fd: lease 192.168.56.100 has been allocated for 3600 seconds
+déc. 16 20:35:43 dhcp kea-dhcp4[7201]: 2026-12-16 20:35:43.230 INFO  [kea-dhcp4.leases/7201.138665300035264] DHCP4_LEASE_ALLOC [hwtype=1 0a:00:27:00:00:00], cid=[01:0a:00:27:00:00:00], tid=0xb30f8ae4: lease 192.168.56.100 has been allocated for 3600 seconds
+déc. 16 20:35:43 dhcp kea-dhcp4[7201]: 2026-12-16 20:35:43.368 INFO  [kea-dhcp4.leases/7201.138665300035264] DHCP4_LEASE_ALLOC [hwtype=1 0a:00:27:00:00:00], cid=[01:0a:00:27:00:00:00], tid=0xf6624994: lease 192.168.56.100 has been allocated for 3600 seconds
+déc. 16 20:35:48 dhcp kea-dhcp4[7201]: 2026-12-16 20:35:48.258 INFO  [kea-dhcp4.leases/7201.138665300035264] DHCP4_LEASE_ALLOC [hwtype=1 0a:00:27:00:00:00], cid=[ff:27:00:00:00:00:01:00:01:32:b3:4a:20:0a:00:27:00:00:00], tid=0x4f2a213e: lease 192.168.56.101 has been allocated for 3600 seconds
+déc. 16 20:40:53 dhcp kea-dhcp4[7201]: 2026-12-16 20:40:53.513 INFO  [kea-dhcp4.leases/7201.138665300035264] DHCP4_LEASE_ALLOC [hwtype=1 0a:00:27:00:00:00], cid=[ff:27:00:00:00:00:01:00:01:32:b3:4a:20:0a:00:27:00:00:00], tid=0x64652344: lease 192.168.56.101 has been allocated for 3600 seconds
+[exit=0]
+
+$ bash -lc getent hosts client1; getent hosts srv-web; ping -c 2 -W 2 srv-web
+192.168.56.100  client1.group56.lab
+192.168.56.20   srv-web.group56.lab
+PING srv-web.group56.lab (192.168.56.20) 56(84) bytes of data.
+64 bytes from 192.168.56.20: icmp_seq=1 ttl=64 time=0.301 ms
+64 bytes from 192.168.56.20: icmp_seq=2 ttl=64 time=0.234 ms
+
+--- srv-web.group56.lab ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1001ms
+rtt min/avg/max/mdev = 0.234/0.267/0.301/0.033 ms
+[exit=0]

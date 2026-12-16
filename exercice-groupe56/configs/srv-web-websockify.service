@@ -1,0 +1,14 @@
+[Unit]
+Description=noVNC WebSocket proxy
+After=network.target tigervncserver@:2.service
+Requires=tigervncserver@:2.service
+
+[Service]
+Type=simple
+User=vboxuser
+ExecStart=/usr/bin/websockify --web=/usr/share/novnc 127.0.0.1:6080 localhost:5902
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

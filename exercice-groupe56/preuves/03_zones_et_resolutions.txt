@@ -1,0 +1,32 @@
+$ ssh -o BatchMode=yes -p 2221 vboxuser@127.0.0.1 sudo named-checkzone group56.lab /etc/bind/zones/db.group56.lab
+zone group56.lab/IN: loaded serial 2026121604
+OK
+[exit=0]
+
+$ ssh -o BatchMode=yes -p 2221 vboxuser@127.0.0.1 sudo named-checkzone 56.168.192.in-addr.arpa /etc/bind/zones/db.192.168.56
+zone 56.168.192.in-addr.arpa/IN: loaded serial 2026121604
+OK
+[exit=0]
+
+$ bash -lc for q in "group56.lab SOA" "group56.lab NS" "ns1.group56.lab A" "ns2.group56.lab A" "dhcp.group56.lab A" "srv-web.group56.lab A" "client1.group56.lab A" "group56.lab MX" "group56.lab TXT" "ssh.group56.lab CNAME" "novnc.group56.lab CNAME"; do dig @192.168.56.10 $q +noall +answer; done
+group56.lab.		3600	IN	SOA	ns1.group56.lab. admin.group56.lab. 2026121604 3600 900 1209600 300
+group56.lab.		3600	IN	NS	ns2.group56.lab.
+group56.lab.		3600	IN	NS	ns1.group56.lab.
+ns1.group56.lab.	3600	IN	A	192.168.56.10
+ns2.group56.lab.	3600	IN	A	192.168.56.11
+dhcp.group56.lab.	3600	IN	A	192.168.56.5
+srv-web.group56.lab.	3600	IN	A	192.168.56.20
+client1.group56.lab.	3600	IN	A	192.168.56.100
+group56.lab.		3600	IN	MX	10 srv-web.group56.lab.
+group56.lab.		3600	IN	TXT	"Groupe56 - exercice DNS"
+ssh.group56.lab.	3600	IN	CNAME	srv-web.group56.lab.
+novnc.group56.lab.	3600	IN	CNAME	srv-web.group56.lab.
+[exit=0]
+
+$ bash -lc for ip in 192.168.56.10 192.168.56.11 192.168.56.5 192.168.56.20 192.168.56.100; do dig @192.168.56.10 -x $ip +short; done
+ns1.group56.lab.
+ns2.group56.lab.
+dhcp.group56.lab.
+srv-web.group56.lab.
+client1.group56.lab.
+[exit=0]

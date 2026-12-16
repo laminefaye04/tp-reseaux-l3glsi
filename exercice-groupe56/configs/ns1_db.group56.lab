@@ -1,0 +1,16 @@
+$TTL 3600
+@ IN SOA ns1.group56.lab. admin.group56.lab. (
+  2026121604 3600 900 1209600 300 )
+  IN NS ns1.group56.lab.
+  IN NS ns2.group56.lab.
+  IN MX 10 srv-web.group56.lab.
+  IN TXT "Groupe56 - exercice DNS"
+ns1 IN A 192.168.56.10
+ns2 IN A 192.168.56.11
+dhcp IN A 192.168.56.5
+srv-web IN A 192.168.56.20
+ssh IN CNAME srv-web.group56.lab.
+novnc IN CNAME srv-web.group56.lab.
+testserial IN A 192.168.56.30
+securetest IN A 192.168.56.31
+client1 IN A 192.168.56.100

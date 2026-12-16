@@ -1,0 +1,36 @@
+$ bash -lc ip -4 -br a show vboxnet0; ip route show dev vboxnet0
+vboxnet0         UP             192.168.56.100/24
+192.168.56.0/24 proto kernel scope link src 192.168.56.100 metric 100
+[exit=0]
+
+$ ssh -o BatchMode=yes -p 2221 vboxuser@127.0.0.1 hostname; ip -4 -br a | grep enp0s8; systemctl is-active bind9
+ns1
+enp0s8           UP             192.168.56.10/24
+active
+[exit=0]
+
+$ ssh -o BatchMode=yes -p 2222 vboxuser@127.0.0.1 hostname; ip -4 -br a | grep enp0s8; systemctl is-active bind9
+ns2
+enp0s8           UP             192.168.56.11/24
+active
+[exit=0]
+
+$ ssh -o BatchMode=yes -p 2223 vboxuser@127.0.0.1 hostname; ip -4 -br a | grep enp0s8; systemctl is-active kea-dhcp4-server; sudo ss -lunp | grep :67
+dhcp
+enp0s8           UP             192.168.56.5/24
+active
+UNCONN 0      0       192.168.56.5:67        0.0.0.0:*    users:(("kea-dhcp4",pid=7201,fd=12))
+[exit=0]
+
+$ ssh -o BatchMode=yes -p 2224 vboxuser@127.0.0.1 hostname; ip -4 -br a | grep enp0s8; systemctl is-active ssh tigervncserver@:2 websockify-novnc; sudo ss -lntp | egrep ":(22|5902|6080)"
+srv-web
+enp0s8           UP             192.168.56.20/24
+active
+active
+active
+LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=1653,fd=3),("systemd",pid=1,fd=213))
+LISTEN 0      5          127.0.0.1:5902      0.0.0.0:*    users:(("Xtigervnc",pid=5521,fd=9))
+LISTEN 0      100        127.0.0.1:6080      0.0.0.0:*    users:(("websockify",pid=6947,fd=4))
+LISTEN 0      5              [::1]:5902         [::]:*    users:(("Xtigervnc",pid=5521,fd=10))
+LISTEN 0      4096            [::]:22           [::]:*    users:(("sshd",pid=1653,fd=4),("systemd",pid=1,fd=225))
+[exit=0]

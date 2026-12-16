@@ -1,0 +1,13 @@
+include "/etc/bind/tsig.key";
+zone "group56.lab" {
+    type primary;
+    file "/etc/bind/zones/db.group56.lab";
+    allow-transfer { key "transfer-group56"; };
+    also-notify { 192.168.56.11 key "transfer-group56"; };
+};
+zone "56.168.192.in-addr.arpa" {
+    type primary;
+    file "/etc/bind/zones/db.192.168.56";
+    allow-transfer { key "transfer-group56"; };
+    also-notify { 192.168.56.11 key "transfer-group56"; };
+};

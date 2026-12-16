@@ -1,0 +1,29 @@
+$ ssh -o BatchMode=yes -p 2221 vboxuser@127.0.0.1 sudo systemctl stop bind9; systemctl is-active bind9 || true
+inactive
+[exit=0]
+
+$ bash -lc dig @192.168.56.11 srv-web.group56.lab +short; dig @192.168.56.11 securetest.group56.lab +short; dig @192.168.56.11 -x 192.168.56.20 +short
+192.168.56.20
+192.168.56.31
+srv-web.group56.lab.
+[exit=0]
+
+$ ssh -o BatchMode=yes -p 2221 vboxuser@127.0.0.1 sudo systemctl start bind9; systemctl is-active bind9
+active
+[exit=0]
+
+$ ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new vboxuser@ssh.group56.lab hostname
+srv-web
+[exit=0]
+
+$ ssh -fN -M -S /tmp/exercice-group56-proof.sock -L 16080:localhost:6080 vboxuser@novnc.group56.lab
+
+[exit=0]
+
+$ curl -sS -o /dev/null -w HTTP %{http_code}\n http://127.0.0.1:16080/vnc.html
+HTTP 200
+[exit=0]
+
+$ Fermeture du tunnel SSH
+Envoyée via le control socket.
+[exit=0]

@@ -1,0 +1,6 @@
+$ ssh -o BatchMode=yes -p 2221 vboxuser@127.0.0.1 sudo rndc flushname google.com >/dev/null; for i in 1 2; do dig @127.0.0.1 google.com +noall +stats | grep -E "Query time|SERVER"; done
+;; Query time: 218 msec
+;; SERVER: 127.0.0.1#53(127.0.0.1) (UDP)
+;; Query time: 0 msec
+;; SERVER: 127.0.0.1#53(127.0.0.1) (UDP)
+[exit=0]
