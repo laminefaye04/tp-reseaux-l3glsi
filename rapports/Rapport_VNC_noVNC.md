@@ -240,6 +240,27 @@ Le serveur répond `HTTP/1.1 200 OK`, donc la page noVNC est accessible à trave
 
 La page noVNC se charge bien. Pour ouvrir la session graphique il faut ensuite entrer le mot de passe VNC dans l’interface.
 
+### 6.5 Connexion à la session graphique
+
+Après saisie du mot de passe VNC dans noVNC, la connexion s’établit. Au premier essai j’ai eu un écran noir (session XFCE mal lancée). J’ai corrigé en forçant les variables X11 dans `~/.vnc/xstartup` puis en redémarrant VNC (`vncserver -kill :2` puis relance).
+
+Contenu final utilisé pour `~/.vnc/xstartup` :
+
+```sh
+#!/bin/sh
+unset SESSION_MANAGER
+unset DBUS_SESSION_BUS_ADDRESS
+export XDG_SESSION_TYPE=x11
+export GDK_BACKEND=x11
+export DESKTOP_SESSION=xfce
+export XDG_CURRENT_DESKTOP=XFCE
+exec startxfce4
+```
+
+Après reconnexion, le bureau XFCE s’affiche correctement.
+
+![Session VNC XFCE connectée](../captures/vnc_15_session_connectee.png)
+
 ---
 
 ## 7. Résultats des tests
@@ -253,15 +274,17 @@ La page noVNC se charge bien. Pour ouvrir la session graphique il faut ensuite e
 | websockify/noVNC actif (6080) | OK |
 | Tunnel SSH depuis Kali | OK |
 | Accès à la page noVNC via tunnel (`HTTP 200`) | OK |
-| Connexion graphique finale avec saisie du mot de passe | à faire manuellement dans l’interface |
+| Connexion graphique avec mot de passe VNC | OK |
+| Affichage du bureau XFCE via noVNC | OK (après correction xstartup) |
 
 ---
 
 ## 8. Problèmes rencontrés
 
 - Au début `vncserver :1` ne démarrait pas correctement (problème de verrouillage X). J’ai réglé ça en lançant la session sur `:2`.
+- Après connexion noVNC, j’avais un écran noir. La cause venait du démarrage de session XFCE ; j’ai corrigé `~/.vnc/xstartup` (variables X11) puis redémarré le serveur VNC.
 - Pour la capture desktop sur Kali, certains outils donnaient un écran noir, donc j’ai pris des captures terminal lisibles pour montrer les commandes et résultats.
 
 ## 9. Conclusion
 
-Le serveur VNC fonctionne sur Ubuntu, noVNC/websockify est en place, et l’accès depuis Kali passe bien par le tunnel SSH. Les tests faits (ports, tunnel, page noVNC en HTTP 200) confirment que la mise en place est correcte.
+Le serveur VNC fonctionne sur Ubuntu, noVNC/websockify est en place, et l’accès depuis Kali passe bien par le tunnel SSH. Après correction du `xstartup`, la connexion avec mot de passe VNC fonctionne et le bureau XFCE est accessible depuis noVNC.
