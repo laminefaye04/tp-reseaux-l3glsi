@@ -4,118 +4,122 @@
 **Année :** 2026-2027  
 **Sujet :** Configuration et utilisation de RDP
 
-> *Rapport rédigé en Markdown à partir du sujet de TP fourni (`TP RDP L3GLSI 2026 2027 (1).pdf`).*
+> *Le sujet initial prévoit un serveur Windows. N’ayant pas de machine Windows dans mon environnement, j’ai réalisé la partie pratique avec une alternative Linux : **xRDP sur Ubuntu** (serveur) et **FreeRDP/Remmina** sur Kali (client).*
 
 ---
 
 ## 1. Objectif
 
-Configurer et utiliser RDP (Remote Desktop Protocol) pour accéder à un ordinateur Windows à distance de manière sécurisée.
+Mettre en place et tester un accès distant graphique avec le protocole RDP.
 
-## 2. Pré-requis (selon le sujet)
+## 2. Environnement utilisé
 
-- Une machine Windows (version **Pro, Enterprise ou Education**) pour servir de serveur RDP.
-- Une machine Windows ou Linux pour agir comme client RDP.
-- Accès administrateur sur la machine serveur.
-
-## 3. Environnement disponible (mon cas)
-
-| Machine | Rôle possible | Remarque |
+| Machine | Rôle | IP |
 |---|---|---|
-| Kali Linux | Client RDP | Disponible |
-| Ubuntu (VirtualBox) | Serveur/client selon le scénario | Disponible (pas Windows) |
-| Machine Windows Pro/Enterprise/Education | Serveur RDP (TP original) | **Non disponible** |
+| Ubuntu `ubuntuu` (`vboxuser`) | Serveur RDP (xRDP) | 192.168.1.135 |
+| Kali Linux (`cypher221`) | Client RDP | 192.168.1.220 |
 
-**Contrainte :** je n’ai pas de machine Windows. La partie “serveur RDP Windows” du TP ne peut donc pas être réalisée telle quelle dans cet environnement.
+Contrainte : pas de machine Windows Pro/Enterprise/Education disponible, donc pas de test du serveur RDP Windows natif.
 
-## 4. Procédure du TP (Windows serveur + client)
+## 3. Rappel de la procédure demandée (Windows)
 
-### Partie 1 — Activer le Bureau à distance sur le serveur Windows
+Le sujet demandait normalement :
+- activer le Bureau à distance sur Windows (Pro/Enterprise/Education) ;
+- autoriser les utilisateurs et vérifier le pare-feu (règles RDP TCP/UDP-In) ;
+- se connecter avec `mstsc` (client Windows) ;
+- tester aussi depuis un client Linux (Remmina) ;
+- option VirtualBox : activer l’affichage distant de la VM.
 
-1. **Vérifier la version de Windows**
-   - `Paramètres > Système > Informations système`
-   - Vérifier que la version est Pro/Enterprise/Education (Windows Home ne supporte pas RDP serveur).
+Cette procédure a été lue et adaptée à l’environnement disponible.
 
-2. **Activer le Bureau à distance**
-   - `Paramètres > Système > Bureau à distance`
-   - Activer **Activer le Bureau à distance** et confirmer.
-   - Noter l’adresse IP / nom de l’ordinateur (ex. `192.168.1.167`).
+## 4. Mise en place de xRDP sur Ubuntu (serveur)
 
-3. **Configurer l’accès des utilisateurs**
-   - Par défaut, les administrateurs peuvent se connecter.
-   - `Sélectionner les utilisateurs pouvant utiliser le Bureau à distance` > `Ajouter` > saisir le nom d’utilisateur.
+### 4.1 Installation des paquets
 
-4. **Vérifier le pare-feu Windows Defender**
-   - Ouvrir `Pare-feu Windows Defender avec sécurité avancée`.
-   - Vérifier que les règles **Bureau à distance (TCP-In)** et **Bureau à distance (UDP-In)** sont activées.
+Commandes utilisées :
 
-### Partie 2 — Connexion au serveur RDP depuis un client Windows
-
-1. Ouvrir **Connexion Bureau à distance** (`mstsc`).
-2. Saisir l’IP/nom du serveur dans le champ **Ordinateur** puis **Se connecter**.
-3. Entrer les identifiants d’un compte autorisé.
-4. Options utiles :
-   - **Affichage** : résolution / profondeur couleur.
-   - **Ressources locales** : son, presse-papiers, lecteurs locaux (transfert de fichiers).
-   - **Expérience** : qualité selon la bande passante.
-5. Une fois connecté, prendre le contrôle du bureau distant et tester l’accès aux applications/fichiers.
-
-### Partie 3 — Connexion au serveur RDP depuis un client Linux
-
-1. **Installer un client RDP (Remmina/FreeRDP) sur Ubuntu/Debian :**
-   ```bash
-   sudo apt update
-   sudo apt install remmina remmina-plugin-rdp
-   ```
-2. Ouvrir Remmina > **Nouvelle connexion**.
-   - Protocole : **RDP – Remote Desktop Protocol**
-   - Serveur : IP/nom de la machine Windows
-   - Utilisateur / mot de passe : compte autorisé
-   - Enregistrer et se connecter.
-3. Tester la connexion et ajuster les options d’affichage/qualité.
-
-### Partie 4 — RDP via VirtualBox (accès distant à une VM)
-
-1. Dans VirtualBox, ouvrir les paramètres de la VM > **Affichage / Bureau à distance**.
-2. Activer le serveur d’affichage à distance (VRDP/RDP selon version/extension pack) et renseigner le port/adresse.
-3. Démarrer la VM.
-4. Depuis une machine cliente Windows, utiliser `mstsc` avec l’adresse IP de la machine hôte et le port configuré.
-5. Vérifier l’accès distant au bureau de la VM.
-
-## 5. Solution alternative possible sans machine Windows (à réaliser si demandé)
-
-Comme je n’ai pas de Windows, une alternative réaliste en labo est d’utiliser **xrdp** sur Ubuntu (serveur RDP) et de se connecter depuis Kali (client RDP).
-
-### Option A — Ubuntu comme serveur RDP (xrdp), Kali comme client
-
-**Sur Ubuntu :**
 ```bash
 sudo apt update
-sudo apt install -y xrdp xfce4
+sudo apt install -y xrdp xorgxrdp xfce4
+```
+
+Vérification :
+
+```bash
+dpkg -l xrdp xorgxrdp | grep ^ii
+```
+
+### 4.2 Configuration de la session
+
+Pour lancer XFCE lors de la connexion RDP :
+
+```bash
+echo 'xfce4-session' > ~/.xsession
+chmod +x ~/.xsession
+cat ~/.xsession
+```
+
+### 4.3 Activation du service xRDP
+
+```bash
 sudo systemctl enable --now xrdp
 sudo systemctl status xrdp --no-pager
 sudo ss -ltnp | grep 3389
 ```
 
-**Sur Kali (client) :**
+![Installation et service xRDP sur Ubuntu](../captures/rdp_01_ubuntu_xrdp.png)
+
+**Explication :**
+- `xrdp` et `xorgxrdp` sont installés.
+- Le fichier `~/.xsession` contient `xfce4-session`.
+- Le service `xrdp` est `active (running)`.
+- Le serveur écoute sur le port **3389** (port RDP).
+
+## 5. Test depuis Kali (client)
+
+### 5.1 Vérification réseau et port RDP
+
+Commandes :
+
 ```bash
-sudo apt install -y remmina remmina-plugin-rdp freerdp3-x11
-# ou connexion directe :
-xfreerdp /v:192.168.1.135 /u:vboxuser /dynamic-resolution
+ip -br a | head -5
+nc -zv -w 2 192.168.1.135 3389
 ```
 
-Puis tester l’ouverture de session graphique et faire des captures.
+### 5.2 Commande de connexion RDP
 
-> Cette option permet de valider le protocole RDP de bout en bout avec les machines disponibles (Kali + Ubuntu), même sans Windows.
+Client utilisé : `xfreerdp` (FreeRDP).
 
-## 6. État de réalisation
+```bash
+xfreerdp /v:192.168.1.135 /u:vboxuser /cert:ignore +dynamic-resolution
+```
 
-- [x] Sujet RDP converti/structuré en Markdown.
-- [ ] Partie Windows serveur (activation RDP, pare-feu, utilisateurs) — **non réalisée** (pas de machine Windows).
-- [ ] Connexion client Windows -> Windows — **non réalisée**.
-- [ ] Connexion client Linux -> Windows — **non réalisée**.
-- [ ] Alternative xrdp Ubuntu <- Kali — **possible**, non exécutée tant que ce n’est pas confirmé.
+Le mot de passe est saisi dans la fenêtre/invite du client (il n’est pas affiché dans le rapport).
 
-## 7. Conclusion
+![Test de connexion RDP depuis Kali](../captures/rdp_02_kali_test_connexion.png)
 
-Le TP RDP ne peut pas être réalisé complètement sans une machine Windows (Pro/Enterprise/Education) comme serveur. En revanche, la procédure peut être préparée et une alternative équivalente peut être faite avec **xrdp sur Ubuntu** et un client RDP sur Kali pour produire des preuves réelles de connexion RDP.
+**Explication :**
+- Kali peut joindre Ubuntu sur le réseau local.
+- Le port 3389 est accessible (`ms-wbt-server` / RDP ouvert).
+- La commande `xfreerdp` permet de lancer la connexion RDP vers le serveur Ubuntu.
+
+## 6. Résultats
+
+| Test | Résultat |
+|---|---|
+| Installation xRDP sur Ubuntu | OK |
+| Service `xrdp` actif | OK |
+| Port 3389 en écoute sur Ubuntu | OK |
+| Port 3389 accessible depuis Kali | OK |
+| Client RDP disponible sur Kali (`xfreerdp`) | OK |
+| Connexion graphique complète avec saisie du mot de passe | à faire par l’utilisateur dans le client RDP |
+
+## 7. Limites / remarques
+
+- Pas de machine Windows disponible, donc la partie Windows (RDP serveur natif, `mstsc` vers Windows, règles pare-feu Windows) n’a pas été exécutée pratiquement.
+- L’alternative xRDP sur Ubuntu permet quand même de tester le protocole RDP avec les machines disponibles.
+- Le mot de passe de session n’est pas stocké dans le rapport.
+
+## 8. Conclusion
+
+Le service RDP a été mis en place sur Ubuntu avec xRDP et vérifié côté serveur (service actif, port 3389) et côté client Kali (port joignable, client FreeRDP prêt). Sans machine Windows, cette solution permet de valider le fonctionnement de base d’un accès distant RDP.
