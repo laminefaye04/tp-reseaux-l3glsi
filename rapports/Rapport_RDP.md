@@ -103,6 +103,12 @@ Le mot de passe est saisi dans la fenêtre/invite du client (il n’est pas affi
 - Le port 3389 est accessible (`ms-wbt-server` / RDP ouvert).
 - La commande `xfreerdp` permet de lancer la connexion RDP vers le serveur Ubuntu.
 
+### 5.3 Connexion réussie (session graphique)
+
+La connexion RDP a bien été établie depuis Kali vers Ubuntu. Au premier essai j’ai eu un écran noir (session XFCE mal démarrée côté xRDP), puis j’ai corrigé le script `/etc/xrdp/startwm.sh` pour forcer une session X11/XFCE propre. Après reconnexion, la session s’ouvre.
+
+![Session RDP réelle Kali vers Ubuntu](../captures/rdp_03_session_reelle.png)
+
 ## 6. Résultats
 
 | Test | Résultat |
@@ -112,7 +118,8 @@ Le mot de passe est saisi dans la fenêtre/invite du client (il n’est pas affi
 | Port 3389 en écoute sur Ubuntu | OK |
 | Port 3389 accessible depuis Kali | OK |
 | Client RDP disponible sur Kali (`xfreerdp`) | OK |
-| Connexion graphique complète avec saisie du mot de passe | à faire par l’utilisateur dans le client RDP |
+| Connexion RDP avec authentification utilisateur | OK |
+| Session graphique XFCE affichée via RDP | OK (après correction startwm) |
 
 ## 7. Limites / remarques
 
