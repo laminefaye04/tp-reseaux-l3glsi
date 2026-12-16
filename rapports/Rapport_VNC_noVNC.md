@@ -1,5 +1,8 @@
 # Rapport TP — VNC / noVNC (accès distant graphique sécurisé)
 
+**Nom :** Mamadou Lamine Faye  
+**Classe :** GLSI3B  
+
 **Date :** 15/12/2026 (vérifications faites aussi le 16/12/2026)  
 **Cours :** Services Réseaux Avancés — L3 GLSI  
 **Machine cliente :** Kali Linux (`cypher221`) — 192.168.1.220  

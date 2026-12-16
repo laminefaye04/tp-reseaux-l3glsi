@@ -1,10 +1,10 @@
 # Rapport TP — Service SSH (OpenSSH)
 
+**Nom :** Mamadou Lamine Faye  
+**Classe :** GLSI3B  
+
 **Matière :** Administration Systèmes & Réseaux — Service OpenSSH  
 **Environnement :** Serveur Debian GNU/Linux 13 (trixie) + poste client macOS  
-**Date :** Novembre 2026
-
-> Ce rapport reprend le travail fait pendant le TP SSH (commandes exécutées et résultats observés). Les captures terminal ci-dessous reprennent les sorties du TP, mises en forme pour être plus lisibles.
 
 ---
 

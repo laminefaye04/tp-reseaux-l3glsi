@@ -1,5 +1,8 @@
 # Rapport TP — DNS (BIND9) : zone directe et zone inverse
 
+**Nom :** Mamadou Lamine Faye  
+**Classe :** GLSI3B  
+
 **Date :** 15/12/2026 (vérifications 16/12/2026)  
 **Cours :** Services Réseaux Avancés — L3 GLSI  
 **Serveur DNS :** Ubuntu `ubuntuu` (`vboxuser`) — 192.168.10.1 (enp0s8)  

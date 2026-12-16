@@ -1,5 +1,8 @@
 # Rapport TP — DHCP (Kea) : attribution automatique d’adresses IP
 
+**Nom :** Mamadou Lamine Faye  
+**Classe :** GLSI3B  
+
 **Date :** 15/12/2026 (vérifications 16/12/2026)  
 **Cours :** Services Réseaux Avancés — L3 GLSI  
 **Serveur DHCP :** Ubuntu `ubuntuu` (`vboxuser`) — 192.168.10.1/24 (enp0s8)  
