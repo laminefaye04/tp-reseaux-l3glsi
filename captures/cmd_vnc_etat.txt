@@ -1,0 +1,19 @@
+===VNC LIST===
+
+TigerVNC server sessions:
+
+X DISPLAY #	RFB PORT #	RFB UNIX PATH	PROCESS ID #	SERVER
+2         	5902      	             	37556       	Xtigervnc
+===PORTS===
+LISTEN 0      4096                             0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=7390,fd=3),("systemd",pid=1,fd=127))
+LISTEN 0      5                              127.0.0.1:5902      0.0.0.0:*    users:(("Xtigervnc",pid=37556,fd=16))                  
+LISTEN 0      100                              0.0.0.0:6080      0.0.0.0:*    users:(("websockify",pid=30852,fd=4))                  
+LISTEN 0      4096                                [::]:22           [::]:*    users:(("sshd",pid=7390,fd=4),("systemd",pid=1,fd=128))
+LISTEN 0      5                                  [::1]:5902         [::]:*    users:(("Xtigervnc",pid=37556,fd=17))                  
+===XSTARTUP===
+-rwxrwxr-x 1 vboxuser vboxuser 79 Dec 15 00:24 /home/vboxuser/.vnc/xstartup
+---
+#!/bin/sh
+unset SESSION_MANAGER
+unset DBUS_SESSION_BUS_ADDRESS
+exec startxfce4

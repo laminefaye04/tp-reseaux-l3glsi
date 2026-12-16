@@ -1,0 +1,37 @@
+===TUNNELS KALI===
+LISTEN 0      128        127.0.0.1:6080       0.0.0.0:*    users:(("ssh",pid=167219,fd=7))
+LISTEN 0      128        127.0.0.1:5902       0.0.0.0:*    users:(("ssh",pid=167219,fd=5))
+LISTEN 0      128            [::1]:5902          [::]:*    users:(("ssh",pid=167219,fd=4))
+LISTEN 0      128            [::1]:6080          [::]:*    users:(("ssh",pid=167219,fd=6))
+===CURL NOVNC===
+HTTP 200
+===NMAP DHCP DISCOVER (isolated vboxnet0)===
+Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-15 00:48 +0000
+Pre-scan script results:
+| broadcast-dhcp-discover: 
+|   Response 1 of 2: 
+|     Interface: vboxnet0
+|     IP Offered: 192.168.10.102
+|     DHCP Message Type: DHCPOFFER
+|     Subnet Mask: 255.255.255.0
+|     Router: 192.168.10.1
+|     Domain Name Server: 1.1.1.1, 8.8.8.8
+|     Domain Name: lab.local
+|     IP Address Lease Time: 1h00m00s
+|     Server Identifier: 192.168.10.1
+|     Renewal Time Value: 15m00s
+|     Rebinding Time Value: 30m00s
+|   Response 2 of 2: 
+|     Interface: vboxnet0
+|     IP Offered: 192.168.10.102
+|     DHCP Message Type: DHCPOFFER
+|     Subnet Mask: 255.255.255.0
+|     Router: 192.168.10.1
+|     Domain Name Server: 1.1.1.1, 8.8.8.8
+|     Domain Name: lab.local
+|     IP Address Lease Time: 1h00m00s
+|     Server Identifier: 192.168.10.1
+|     Renewal Time Value: 15m00s
+|_    Rebinding Time Value: 30m00s
+WARNING: No targets were specified, so 0 hosts scanned.
+Nmap done: 0 IP addresses (0 hosts up) scanned in 10.19 seconds

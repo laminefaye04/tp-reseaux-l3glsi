@@ -1,0 +1,8 @@
+===CHECKCONF===
+OK
+===CHECKZONE DIRECTE===
+zone polytech.local/IN: loaded serial 2026121501
+OK
+===CHECKZONE INVERSE===
+zone 10.168.192.in-addr.arpa/IN: loaded serial 2026121501
+OK

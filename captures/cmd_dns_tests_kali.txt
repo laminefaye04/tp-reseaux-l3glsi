@@ -1,0 +1,27 @@
+===DIG DIRECT ns1===
+;; Got answer:
+;; WARNING: .local is reserved for Multicast DNS
+;; You are currently testing what happens when an mDNS query is leaked to DNS
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 8924
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 8a7c2490bfea30fc010000006b208e599f6fb4ba554d0d79 (good)
+;; ANSWER SECTION:
+ns1.polytech.local.	3600	IN	A	192.168.10.1
+
+===DIG DIRECT www===
+www.polytech.local.	3600	IN	A	192.168.10.1
+===DIG INVERSE===
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 8657
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 9f51faf23caa07f9010000006b208e5a5be372f7c8c4cde5 (good)
+;; ANSWER SECTION:
+1.10.168.192.in-addr.arpa. 3600	IN	PTR	www.polytech.local.
+1.10.168.192.in-addr.arpa. 3600	IN	PTR	ns1.polytech.local.
+

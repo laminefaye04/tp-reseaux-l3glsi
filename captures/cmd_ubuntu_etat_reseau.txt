@@ -1,0 +1,36 @@
+===HOST===
+ubuntuu
+===IP===
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+enp0s3           UP             192.168.1.135/24 fe80::a00:27ff:fea2:858b/64 
+enp0s8           UP             192.168.10.1/24 fe80::a00:27ff:fe6a:78e4/64 
+===ROUTE===
+default via 192.168.1.1 dev enp0s3 proto dhcp src 192.168.1.135 metric 100 
+192.168.1.0/24 dev enp0s3 proto kernel scope link src 192.168.1.135 metric 100 
+192.168.10.0/24 dev enp0s8 proto kernel scope link src 192.168.10.1 metric 101 
+===SS===
+Netid State  Recv-Q Send-Q                     Local Address:Port Peer Address:PortProcess                                                 
+udp   UNCONN 0      0                                0.0.0.0:5353      0.0.0.0:*    users:(("avahi-daemon",pid=1092,fd=12))                
+udp   UNCONN 0      0                           192.168.10.1:53        0.0.0.0:*    users:(("named",pid=32980,fd=71))                      
+udp   UNCONN 0      0                           192.168.10.1:53        0.0.0.0:*    users:(("named",pid=32980,fd=70))                      
+udp   UNCONN 0      0                           192.168.10.1:53        0.0.0.0:*    users:(("named",pid=32980,fd=69))                      
+udp   UNCONN 0      0                           192.168.10.1:53        0.0.0.0:*    users:(("named",pid=32980,fd=68))                      
+udp   UNCONN 0      0                          192.168.1.135:53        0.0.0.0:*    users:(("named",pid=32980,fd=62))                      
+udp   UNCONN 0      0                          192.168.1.135:53        0.0.0.0:*    users:(("named",pid=32980,fd=63))                      
+udp   UNCONN 0      0                          192.168.1.135:53        0.0.0.0:*    users:(("named",pid=32980,fd=61))                      
+udp   UNCONN 0      0                          192.168.1.135:53        0.0.0.0:*    users:(("named",pid=32980,fd=60))                      
+udp   UNCONN 0      0                              127.0.0.1:53        0.0.0.0:*    users:(("named",pid=32980,fd=50))                      
+udp   UNCONN 0      0                              127.0.0.1:53        0.0.0.0:*    users:(("named",pid=32980,fd=51))                      
+udp   UNCONN 0      0                              127.0.0.1:53        0.0.0.0:*    users:(("named",pid=32980,fd=49))                      
+udp   UNCONN 0      0                              127.0.0.1:53        0.0.0.0:*    users:(("named",pid=32980,fd=48))                      
+udp   UNCONN 0      0                             127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=425,fd=18))              
+udp   UNCONN 0      0                          127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=425,fd=16))              
+udp   UNCONN 0      0                           192.168.10.1:67        0.0.0.0:*    users:(("kea-dhcp4",pid=1792,fd=12))                   
+udp   UNCONN 0      0                              127.0.0.1:323       0.0.0.0:*    users:(("chronyd",pid=1311,fd=4))                      
+udp   UNCONN 0      0                                   [::]:5353         [::]:*    users:(("avahi-daemon",pid=1092,fd=13))                
+udp   UNCONN 0      0                                  [::1]:53           [::]:*    users:(("named",pid=32980,fd=76))                      
+udp   UNCONN 0      0                                  [::1]:53           [::]:*    users:(("named",pid=32980,fd=77))                      
+udp   UNCONN 0      0                                  [::1]:53           [::]:*    users:(("named",pid=32980,fd=78))                      
+udp   UNCONN 0      0                                  [::1]:53           [::]:*    users:(("named",pid=32980,fd=79))                      
+udp   UNCONN 0      0      [fe80::a00:27ff:fea2:858b]%enp0s3:53           [::]:*    users:(("named",pid=32980,fd=84))                      
+udp   UNCONN 0      0      [fe80::a00:27ff:fea2:858b]%enp0s3:53           [::]:*    users:(("named",pid=32980,fd=85))                      

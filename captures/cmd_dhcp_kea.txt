@@ -1,0 +1,62 @@
+===KEA CONF===
+{
+  "Dhcp4": {
+    "interfaces-config": {
+      "interfaces": [ "enp0s8" ]
+    },
+    "lease-database": {
+      "type": "memfile",
+      "persist": true,
+      "name": "/var/lib/kea/kea-leases4.csv"
+    },
+    "valid-lifetime": 3600,
+    "renew-timer": 900,
+    "rebind-timer": 1800,
+    "authoritative": true,
+    "subnet4": [
+      {
+        "id": 1,
+        "subnet": "192.168.10.0/24",
+        "pools": [ { "pool": "192.168.10.100 - 192.168.10.200" } ],
+        "option-data": [
+          { "name": "routers", "data": "192.168.10.1" },
+          { "name": "domain-name-servers", "data": "1.1.1.1, 8.8.8.8" },
+          { "name": "domain-name", "data": "lab.local" }
+        ]
+      }
+    ]
+  }
+}
+===KEA TEST===
+2026-12-15 00:48:27.353 WARN  [kea-dhcp4.dhcpsrv/40281.139238929243264] DHCPSRV_MT_DISABLED_QUEUE_CONTROL disabling dhcp queue control when multi-threading is enabled.
+2026-12-15 00:48:27.353 WARN  [kea-dhcp4.dhcp4/40281.139238929243264] DHCP4_RESERVATIONS_LOOKUP_FIRST_ENABLED Multi-threading is enabled and host reservations lookup is always performed first.
+2026-12-15 00:48:27.354 INFO  [kea-dhcp4.dhcpsrv/40281.139238929243264] DHCPSRV_CFGMGR_NEW_SUBNET4 a new subnet has been added to configuration: 192.168.10.0/24 with params: t1=900, t2=1800, valid-lifetime=3600
+2026-12-15 00:48:27.356 INFO  [kea-dhcp4.dhcpsrv/40281.139238929243264] DHCPSRV_CFGMGR_SOCKET_TYPE_SELECT using socket type raw
+2026-12-15 00:48:27.356 INFO  [kea-dhcp4.dhcpsrv/40281.139238929243264] DHCPSRV_CFGMGR_ADD_IFACE listening on interface enp0s8
+2026-12-15 00:48:27.357 INFO  [kea-dhcp4.dhcpsrv/40281.139238929243264] DHCPSRV_CFGMGR_SOCKET_TYPE_DEFAULT "dhcp-socket-type" not specified , using default socket type raw
+2026-12-15 00:48:27.357 INFO  [kea-dhcp4.dhcpsrv/40281.139238929243264] DHCPSRV_LEASE_MGR_BACKENDS_REGISTERED the following lease backend types are available: memfile
+2026-12-15 00:48:27.357 INFO  [kea-dhcp4.hosts/40281.139238929243264] HOSTS_BACKENDS_REGISTERED the following host backend types are available: 
+2026-12-15 00:48:27.357 INFO  [kea-dhcp4.dhcpsrv/40281.139238929243264] DHCPSRV_FORENSIC_BACKENDS_REGISTERED the following forensic backend types are available: 
+2026-12-15 00:48:27.357 INFO  [kea-dhcp4.database/40281.139238929243264] CONFIG_BACKENDS_REGISTERED the following config backend types are available: 
+===STATUS===
+● kea-dhcp4-server.service - Kea IPv4 DHCP daemon
+     Loaded: loaded (/usr/lib/systemd/system/kea-dhcp4-server.service; enabled; preset: enabled)
+     Active: active (running) since Mon 2026-12-14 22:51:42 UTC; 1h 56min ago
+ Invocation: 23484b57f121443aaaadd4fe4f38cc07
+       Docs: man:kea-dhcp4(8)
+   Main PID: 1792 (kea-dhcp4)
+      Tasks: 9 (limit: 4017)
+     Memory: 13.9M (peak: 16.2M)
+        CPU: 1.772s
+     CGroup: /system.slice/kea-dhcp4-server.service
+             └─1792 /usr/sbin/kea-dhcp4 -c /etc/kea/kea-dhcp4.conf
+
+déc. 15 00:45:39 ubuntuu kea-dhcp4[1792]: 2026-12-15 00:45:39.206 INFO  [kea-dhcp4.leases/1792.137713938495168] DHCP4_INIT_REBOOT [hwtype=1 0a:00:27:00:00:00], cid=[ff:27:00:00:00:00:01:00:01:32:b3:4a:20:0a:00:27:00:00:00], tid=0xa511f6f2: client is in INIT-REBOOT state and requests address 192.168.10.101
+déc. 15 00:45:39 ubuntuu kea-dhcp4[1792]: 2026-12-15 00:45:39.206 INFO  [kea-dhcp4.leases/1792.137713938495168] DHCP4_LEASE_ALLOC [hwtype=1 0a:00:27:00:00:00], cid=[ff:27:00:00:00:00:01:00:01:32:b3:4a:20:0a:00:27:00:00:00], tid=0xa511f6f2: lease 192.168.10.101 has been allocated for 3600 seconds
+déc. 15 00:45:39 ubuntuu kea-dhcp4[1792]: 2026-12-15 00:45:39.206 INFO  [kea-dhcp4.leases/1792.137713938495168] DHCP4_LEASE_REUSE [hwtype=1 0a:00:27:00:00:00], cid=[ff:27:00:00:00:00:01:00:01:32:b3:4a:20:0a:00:27:00:00:00], tid=0xa511f6f2: lease 192.168.10.101 has been reused for 3581 seconds
+déc. 15 00:45:39 ubuntuu kea-dhcp4[1792]: 2026-12-15 00:45:39.207 INFO  [kea-dhcp4.packets/1792.137713938495168] DHCP4_PACKET_SEND [hwtype=1 0a:00:27:00:00:00], cid=[ff:27:00:00:00:00:01:00:01:32:b3:4a:20:0a:00:27:00:00:00], tid=0xa511f6f2: trying to send packet DHCPACK (type 5) from 192.168.10.1:67 to 192.168.10.101:68 on interface enp0s8
+déc. 15 00:46:27 ubuntuu kea-dhcp4[1792]: 2026-12-15 00:46:27.482 INFO  [kea-dhcp4.dhcp4/1792.137713963673280] DHCP4_QUERY_LABEL received query: [hwtype=1 0a:00:27:00:00:00], cid=[ff:27:00:00:00:00:01:00:01:32:b3:4a:20:0a:00:27:00:00:00], tid=0x7f240047
+déc. 15 00:46:27 ubuntuu kea-dhcp4[1792]: 2026-12-15 00:46:27.482 INFO  [kea-dhcp4.packets/1792.137713963673280] DHCP4_PACKET_RECEIVED [hwtype=1 0a:00:27:00:00:00], cid=[ff:27:00:00:00:00:01:00:01:32:b3:4a:20:0a:00:27:00:00:00], tid=0x7f240047: DHCPREQUEST (type 3) received from 0.0.0.0 to 255.255.255.255 on interface enp0s8
+===LEASES===
+address,hwaddr,client_id,valid_lifetime,expire,subnet_id,fqdn_fwd,fqdn_rev,hostname,state,user_context,pool_id
+192.168.10.101,0a:00:27:00:00:00,ff:27:00:00:00:00:01:00:01:32:b3:4a:20:0a:00:27:00:00:00,3600,1797299120,1,0,0,192,0,,0

@@ -1,0 +1,5 @@
+# PDFs sujets/cours (optionnel) - exclus par défaut
+*.pdf
+
+# temporaires
+*.log
