@@ -259,9 +259,7 @@ exec startxfce4
 
 Après reconnexion, le bureau XFCE s’affiche correctement.
 
-![Connexion noVNC depuis Kali (capture réelle)](../captures/vnc_16_novnc_connexion_reelle.png)
-
-![Session VNC XFCE connectée](../captures/vnc_15_session_connectee.png)
+![Connexion au bureau XFCE via noVNC (capture réelle)](../captures/vnc_16_novnc_connexion_reelle.png)
 
 ---
 
