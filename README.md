@@ -1155,6 +1155,14 @@ Le serveur DNS BIND9 est bien installé et configuré sur Ubuntu. Les zones dire
 
 > Le sujet indiquait `groupeX.lab`; pour ce labo, `X=56` a été retenu, d’où `group56.lab`. Les commandes et résultats ci-dessous proviennent de la configuration/test des VMs. Les sorties brutes sont conservées dans [`preuves/`](exercice-groupe56/preuves/) et les fichiers de configuration (sans secret TSIG) dans [`configs/`](exercice-groupe56/configs/).
 
+#### Captures d’écran du terminal
+
+Captures réelles des commandes exécutées pendant les tests :
+
+![Client1 : bail réseau, DNS et résolution des enregistrements](captures/exercice_01_client_dhcp_dns.png)
+
+![DNS : enregistrements, refus AXFR anonyme et version masquée](captures/exercice_02_dns_securite.png)
+
 ### 1. Architecture du labo
 
 Le réseau de test est un réseau VirtualBox **Host-only** `vboxnet0`, avec le DHCP VirtualBox désactivé. Les VMs utilisent aussi une carte NAT pour les mises à jour et l’administration ; aucune VM DHCP n’est connectée en mode bridged au LAN de la box. Kea écoute seulement sur l’interface labo `enp0s8`.
@@ -1230,7 +1238,7 @@ Pour le test de bascule, le service BIND de ns1 a été arrêté. Pendant cet ar
 
 ### 9. Preuves
 
-Les sorties de commandes réelles sont rangées dans [`preuves/`](exercice-groupe56/preuves/) : réseau et services, cache, zones, DHCP/client1, sécurité/TSIG, bascule et noVNC. Les captures graphiques noVNC restent à ajouter après validation interactive dans le navigateur.
+Les sorties de commandes réelles sont rangées dans [`preuves/`](exercice-groupe56/preuves/) : réseau et services, cache, zones, DHCP/client1, sécurité/TSIG, bascule et noVNC. La connexion graphique noVNC avec saisie du mot de passe reste à confirmer manuellement dans le navigateur ; les captures ci-dessus montrent le terminal, pas une session VNC ouverte.
 
 ---
 

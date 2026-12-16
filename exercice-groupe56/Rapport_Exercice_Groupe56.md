@@ -84,4 +84,14 @@ Pour le test de bascule, le service BIND de ns1 a été arrêté. Pendant cet ar
 
 ## 9. Preuves
 
-Les sorties de commandes réelles sont rangées dans [`preuves/`](preuves/) : réseau et services, cache, zones, DHCP/client1, sécurité/TSIG, bascule et noVNC. Les captures graphiques noVNC restent à ajouter après validation interactive dans le navigateur.
+Les sorties de commandes réelles sont rangées dans [`preuves/`](preuves/) : réseau et services, cache, zones, DHCP/client1, sécurité/TSIG, bascule et noVNC.
+
+### Captures d’écran du terminal
+
+Ces captures montrent des commandes exécutées dans le terminal pendant la vérification du labo :
+
+![Client1 : bail réseau, DNS et résolution des enregistrements](../captures/exercice_01_client_dhcp_dns.png)
+
+![DNS : enregistrements, refus AXFR anonyme et version masquée](../captures/exercice_02_dns_securite.png)
+
+La connexion graphique noVNC avec saisie du mot de passe VNC reste à confirmer manuellement dans le navigateur ; ces captures du terminal ne prétendent pas montrer une session VNC ouverte.
