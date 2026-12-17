@@ -1,4 +1,5 @@
-Tests exécutés le 17/12/2026 depuis Kali 192.168.56.100 vers srv-web Ubuntu 192.168.56.20.
+Tests réalisés le 17/12/2026 avant le redémarrage de l’environnement, depuis Kali 192.168.56.100 vers Ubuntu srv-web 192.168.56.20.
+Les sorties ci-dessous sont des preuves des étapes SSH de base ; le tunnel Apache/MariaDB reste à rejouer.
 
 === 01_kali_network (kali) ===
 $ ip -4 -br a show vboxnet0
@@ -41,19 +42,17 @@ $ ssh -v -o HostKeyAlias=ssh.group56.lab -o BatchMode=yes vboxuser@192.168.56.20
 Authenticated to 192.168.56.20 ([192.168.56.20]:22) using "publickey".
 [exit=0]
 
-=== 09_tunnel (kali) ===
-$ ssh -o HostKeyAlias=ssh.group56.lab -N -L 16080:127.0.0.1:6080 vboxuser@192.168.56.20
-[exit=0]
-
-=== 10_http (kali) ===
-$ curl -sS -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:16080/vnc.html
-HTTP 200
-[exit=0]
-
 === 04a_ubuntu_enable_action (ubuntu) ===
 $ sudo -n systemctl enable ssh
 Synchronizing state of ssh.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
 Executing: /usr/lib/systemd/systemd-sysv-install enable ssh
 Created symlink '/etc/systemd/system/sshd.service' → '/usr/lib/systemd/system/ssh.service'.
 Created symlink '/etc/systemd/system/multi-user.target.wants/ssh.service' → '/usr/lib/systemd/system/ssh.service'.
+[exit=0]
+
+
+=== 09_kali_existing_key (kali, contrôle local après redémarrage) ===
+$ ls -l ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub
+-rw------- 1 cypher221 cypher221 411 13 déc.  16:28 /home/cypher221/.ssh/id_ed25519
+-rw-r--r-- 1 cypher221 cypher221 103 13 déc.  16:28 /home/cypher221/.ssh/id_ed25519.pub
 [exit=0]

@@ -21,185 +21,245 @@ Ce document regroupe les rapports SSH, RDP, VNC/noVNC, DHCP et DNS, puis l’exe
 
 ## 1. SSH
 
-**Client Kali et serveur Ubuntu**
+**TP SSH initial — terminaux Kali et Ubuntu**
 
-**Étudiant :** Mamadou Lamine Faye<br>
+**Nom :** Mamadou Lamine Faye<br>
 **Classe :** GLSI3B<br>
-**Client :** Kali Linux, `cypher221`, `192.168.56.100`<br>
-**Serveur :** Ubuntu 26.04.1 LTS, `srv-web`, `192.168.56.20`<br>
-**Date des tests repris dans ce rapport :** 17/12/2026
+**Matière :** Administration Systèmes & Réseaux — Service OpenSSH<br>
+**Client :** Kali Linux (`cypher221`)<br>
+**Serveur :** Ubuntu 26.04.1 LTS (`srv-web`, utilisateur `vboxuser`, `192.168.56.20`)<br>
+**Port SSH :** TCP 22
 
-> Cette version reprend le TP SSH avec mon Kali et l’Ubuntu du labo. Elle remplace les anciens essais faits sur Debian/macOS et n’utilise pas les preuves de mon ami. Les commandes ont été exécutées dans cet environnement et leurs sorties sont conservées dans [`captures/ssh_kali_ubuntu_preuves.txt`](captures/ssh_kali_ubuntu_preuves.txt). Les images de terminal sont des rendus lisibles de ces sorties, pas des captures photographiques du bureau.
+> Le déroulement reste celui du TP SSH initial : installation/vérification d’OpenSSH, connexion, clés, connexion inverse et tunnel local vers Apache. Seuls les machines et les terminaux sont adaptés à mon labo Kali/Ubuntu. Les captures SSH Debian/macOS précédentes ne sont pas réutilisées. Les captures Kali/Ubuntu sont des rendus de sorties réellement enregistrées, pas des photos du bureau. Les preuves brutes sont dans [`captures/ssh_kali_ubuntu_preuves.txt`](captures/ssh_kali_ubuntu_preuves.txt).
 
-### 1. SSH, en quelques mots
+### 1. Objectif
 
-SSH permet à un **client** d’ouvrir une connexion chiffrée vers un **serveur**. Kali est le client ; Ubuntu lance le service serveur `sshd`. Par défaut, SSH utilise le port TCP `22`.
+SSH permet d’administrer un ordinateur distant au moyen d’une connexion chiffrée. Dans ce TP, Kali est le client et Ubuntu héberge le serveur SSH. Le travail suit les étapes du TP initial : vérifier OpenSSH, se connecter, utiliser une authentification par clé, tenter une connexion dans l’autre sens et mettre en place un tunnel vers le serveur web Apache.
 
-Dans ce TP, je vérifie successivement le réseau, le service sur Ubuntu, la connexion depuis Kali, l’authentification par clé et un tunnel SSH vers la page noVNC du serveur.
+### 2. Environnement
 
-### 2. Vérifier le réseau de Kali
+| Machine | Rôle | Adresse du labo |
+|---|---|---:|
+| Kali Linux (`cypher221`) | Client SSH | `192.168.56.100` sur `vboxnet0` lors des tests |
+| Ubuntu (`srv-web`, `vboxuser`) | Serveur SSH et cible du tunnel | `192.168.56.20` |
 
-**Machine : Kali.**
+Le port TCP `22` est le port SSH par défaut. Le tunnel prévu dans le TP utilise le port local `1024` sur Kali et le port HTTP `80` sur Ubuntu.
+
+### 3. Installation et vérification du serveur SSH
+
+Les commandes de cette section se lancent **sur Ubuntu**.
+
+#### 3.1 Installer OpenSSH
 
 ```bash
-ip -4 -br a show vboxnet0
+sudo apt install ssh
 ```
 
-Cette commande affiche brièvement l’adresse IPv4 de l’interface du labo. Kali doit être sur `192.168.56.0/24` ; l’adresse observée est `192.168.56.100/24`.
+`apt install` installe le méta-paquet SSH et ses dépendances, notamment `openssh-server`. Lors du contrôle live, OpenSSH était déjà installé ; cette commande d’installation n’a donc pas été rejouée.
 
-![Réseau de Kali](captures/ssh_kali_ubuntu_01_kali_network.png)
-
-### 3. Vérifier OpenSSH sur Ubuntu
-
-#### 3.1 Le paquet est installé
-
-**Machine : Ubuntu `srv-web`.**
+#### 3.2 Vérifier le paquet serveur
 
 ```bash
 dpkg-query -W openssh-server
 ```
 
-Cette commande affiche le paquet serveur OpenSSH et sa version. Elle vérifie l’installation ; elle ne l’installe pas. OpenSSH était déjà présent sur cette Ubuntu, donc je n’ai pas relancé une installation inutile.
+La commande affiche le nom et la version du paquet. La sortie enregistrée identifie `openssh-server` sur `srv-web`.
 
-![Paquet OpenSSH sur Ubuntu](captures/ssh_kali_ubuntu_02_ubuntu_package.png)
+![Vérification du paquet OpenSSH](captures/ssh_kali_ubuntu_02_ubuntu_package.png)
 
-#### 3.2 Le service fonctionne
-
-**Machine : Ubuntu `srv-web`.**
-
-```bash
-systemctl is-active ssh
-```
-
-`active` signifie que le serveur SSH est actuellement en marche.
-
-![État actif du service SSH](captures/ssh_kali_ubuntu_03_ubuntu_service.png)
-
-#### 3.3 Le service démarre après un redémarrage
-
-**Machine : Ubuntu `srv-web`.**
+#### 3.3 Activer SSH au démarrage
 
 ```bash
 sudo systemctl enable ssh
 systemctl is-enabled ssh
 ```
 
-`enable` configure le démarrage automatique ; `enabled` confirme ce réglage. Pendant la vérification, le service était actif mais pas encore activé au démarrage : je l’ai donc activé, puis contrôlé de nouveau. L’option `-n` visible dans la capture évite seulement qu’une commande automatisée attende un mot de passe ; dans un terminal normal, utilise la commande ci-dessus.
+`enable` configure le démarrage automatique ; `is-enabled` affiche `enabled` lorsque ce réglage est en place. Sur cette VM, SSH était actif mais désactivé au démarrage : je l’ai activé et vérifié. `-n` dans la preuve automatisée évite uniquement l’attente d’un mot de passe sudo dans un terminal non interactif.
 
-![Commande d’activation du service SSH](captures/ssh_kali_ubuntu_04a_enable_action.png)
+![Activation du démarrage automatique SSH](captures/ssh_kali_ubuntu_04a_enable_action.png)
 
-![Vérification du démarrage automatique](captures/ssh_kali_ubuntu_04_ubuntu_enable.png)
+![État enabled confirmé](captures/ssh_kali_ubuntu_04_ubuntu_enable.png)
 
-#### 3.4 Ubuntu écoute sur le port 22
+#### 3.4 Vérifier la version installée
 
-**Machine : Ubuntu `srv-web`.**
+```bash
+apt policy openssh-server
+```
+
+Cette commande compare la version installée aux versions disponibles dans les dépôts configurés. La sortie complète `apt policy` n’a pas été recueillie pendant les tests live ; seule la version installée a été confirmée par `dpkg-query`. Cette étape est donc **à refaire pour la capture**.
+
+#### 3.5 Vérifier l’état du service
+
+```bash
+systemctl is-active ssh
+```
+
+`active` signifie que le serveur SSH fonctionne actuellement.
+
+![Service SSH actif sur Ubuntu](captures/ssh_kali_ubuntu_03_ubuntu_service.png)
+
+#### 3.6 Vérifier le port d’écoute
 
 ```bash
 ss -lnt | grep ':22 '
 ```
 
-`ss` affiche les ports TCP en écoute. Les lignes `:22` confirment que le serveur attend des connexions SSH en IPv4 et en IPv6.
+`ss` affiche les sockets TCP en écoute ; les lignes `:22` montrent que le service accepte des connexions SSH. Cette commande remplace `netstat`, qui n’est pas nécessairement installé.
 
 ![Port 22 en écoute sur Ubuntu](captures/ssh_kali_ubuntu_05_ubuntu_port.png)
 
-La configuration SSH versionnée est [`configs/ssh-srv-web/sshd_config`](configs/ssh-srv-web/sshd_config). La ligne `Include` peut charger des compléments dans `sshd_config.d` (ce dossier était vide pendant le contrôle). Les directives commentées gardent leur valeur par défaut ; le port par défaut d’OpenSSH est 22. Aucune clé privée ni aucun mot de passe n’est publié.
+### 4. Connexion de Kali vers Ubuntu
 
-### 4. Vérifier l’accès depuis Kali
+#### 4.1 Vérifier le réseau et joindre SSH
 
-#### 4.1 Tester seulement le port
+Sur Kali, vérifier d’abord l’adresse de l’interface du labo :
 
-**Machine : Kali.**
+```bash
+ip -4 -br a show vboxnet0
+```
+
+Lors des tests, Kali avait `192.168.56.100/24`. Puis tester le port SSH du serveur :
+
+![Adresse du client Kali sur le réseau du labo](captures/ssh_kali_ubuntu_01_kali_network.png)
 
 ```bash
 nc -zv -w 2 192.168.56.20 22
 ```
 
-`nc` essaie d’ouvrir une connexion au port 22 pendant deux secondes au maximum. `open` signifie que le port est joignable. Ce test ne vérifie pas encore le nom d’utilisateur ni l’authentification.
+`nc` teste uniquement la joignabilité du port ; il ne vérifie pas l’authentification.
 
-![Port 22 joignable depuis Kali](captures/ssh_kali_ubuntu_06_kali_port.png)
+![Port SSH joignable depuis Kali](captures/ssh_kali_ubuntu_06_kali_port.png)
 
-#### 4.2 Ouvrir une connexion SSH et lancer une commande distante
+#### 4.2 Ouvrir une session distante
 
-**Machine : Kali.**
+Depuis Kali :
+
+```bash
+ssh vboxuser@ssh.group56.lab
+```
+
+`ssh` lance le client, `vboxuser` désigne le compte Ubuntu et `ssh.group56.lab` le nom SSH approuvé du serveur. À la première connexion à un hôte inconnu, OpenSSH demande de vérifier et confirmer son empreinte. Ne pas contourner cette vérification.
+
+La connexion a été validée avec une commande distante non interactive :
 
 ```bash
 ssh -o BatchMode=yes vboxuser@ssh.group56.lab hostname
 ```
 
-- `ssh` lance le client SSH ;
-- `vboxuser` est le compte Ubuntu ;
-- `ssh.group56.lab` est le nom DNS du serveur ;
-- `hostname` est la commande exécutée sur Ubuntu ;
-- `BatchMode=yes` empêche l’apparition d’une demande interactive de mot de passe.
+La réponse `srv-web` confirme que la commande s’exécute sur Ubuntu. La capture provient de cette connexion déjà approuvée ; elle ne prétend pas montrer une nouvelle demande d’empreinte.
 
-La réponse `srv-web` montre que Kali s’est connecté et que la commande a bien été exécutée sur le serveur.
+![Connexion Kali vers Ubuntu](captures/ssh_kali_ubuntu_07_ssh_login.png)
 
-![Connexion SSH de Kali vers Ubuntu](captures/ssh_kali_ubuntu_07_ssh_login.png)
+### 5. Authentification par clé SSH
 
-#### 4.3 Comprendre l’authentification par clé
+Le TP initial présentait la création d’une paire de clés. La commande habituelle est :
 
-Kali possédait déjà une clé Ed25519 et le serveur acceptait sa clé publique. Je n’ai donc pas généré une nouvelle paire pour ce test. La commande de diagnostic ci-dessous confirme la méthode utilisée : `publickey`.
+```bash
+ssh-keygen -t rsa
+```
+
+`ssh-keygen` crée une clé privée et une clé publique. Dans cet environnement, Kali dispose déjà d’une clé Ed25519 fonctionnelle ; je ne génère pas une nouvelle paire par-dessus et ne publie pas la clé privée. J’ai vérifié la présence des deux fichiers sans afficher leur contenu :
+
+```bash
+ls -l ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub
+```
+
+![Fichiers de clé présents sur Kali](captures/ssh_kali_ubuntu_09_key_files.png)
+
+La preuve de connexion suivante confirme que le serveur a accepté la méthode `publickey`.
 
 ```bash
 ssh -v -o HostKeyAlias=ssh.group56.lab -o BatchMode=yes \
   vboxuser@192.168.56.20 true 2>&1 | grep 'Authenticated to'
 ```
 
-La clé **privée** reste sur Kali ; seule la clé publique est autorisée sur Ubuntu. La capture ne montre ni le contenu de la clé ni son empreinte.
+`-v` active les informations de diagnostic, `BatchMode=yes` empêche une demande interactive de mot de passe et `grep` ne conserve que la confirmation de la méthode d’authentification. La commande utilise l’alias d’hôte déjà approuvé ; elle ne désactive pas la vérification de la clé du serveur.
 
-![Confirmation de l’authentification par clé publique](captures/ssh_kali_ubuntu_08_publickey.png)
+![Authentification SSH par clé publique](captures/ssh_kali_ubuntu_08_publickey.png)
 
-### 5. Créer un tunnel SSH vers noVNC
+Aucun secret ni contenu de clé n’est joint au rapport.
 
-Le serveur websockify/noVNC est déjà installé sur Ubuntu et écoute sur `127.0.0.1:6080`. Le tunnel rend ce service accessible localement sur Kali, sans exposer directement le port noVNC au réseau.
+### 6. Connexion dans l’autre sens
 
-**Machine : Kali.**
-
-```bash
-ssh -o HostKeyAlias=ssh.group56.lab -N \
-  -L 16080:127.0.0.1:6080 vboxuser@192.168.56.20
-```
-
-- `-L` crée une redirection : le port `16080` de Kali mène au port `6080` sur Ubuntu ;
-- `-N` garde le tunnel ouvert sans lancer de terminal distant ;
-- `HostKeyAlias` demande à SSH de vérifier l’identité du serveur avec le nom déjà approuvé `ssh.group56.lab`. Cela conserve la vérification de clé d’hôte ; ce n’est pas une désactivation de sécurité.
-
-La commande ne produit normalement pas de texte et le terminal reste occupé : c’est attendu. Il faut laisser ce terminal ouvert et faire le test suivant dans un second terminal.
-
-![Ouverture du tunnel SSH](captures/ssh_kali_ubuntu_09_tunnel.png)
-
-### 6. Vérifier la page à travers le tunnel
-
-**Machine : un second terminal Kali, pendant que le tunnel reste ouvert.**
+Le TP initial prévoit également une connexion du serveur vers le client :
 
 ```bash
-curl -sS -o /dev/null -w 'HTTP %{http_code}\n' \
-  http://127.0.0.1:16080/vnc.html
+ssh cypher221@192.168.56.100
 ```
 
-`curl` demande la page à travers le port local `16080`. `HTTP 200` confirme que la page web noVNC répond au travers du tunnel SSH. Cela ne prouve pas encore la saisie du mot de passe VNC ni l’affichage de la session : ces deux points doivent être montrés dans le navigateur pendant la démonstration.
+Cette étape doit être lancée depuis Ubuntu. Elle suppose que le serveur SSH de Kali est joignable et qu’une méthode d’authentification autorisée est disponible. Après le redémarrage de l’environnement, l’interface `vboxnet0` et la résolution du labo n’étaient plus disponibles ; cette connexion inverse n’a donc pas été retestée ni annoncée comme réussie. Ne pas accepter une empreinte inconnue sans la vérifier.
 
-![Réponse HTTP de noVNC dans le tunnel](captures/ssh_kali_ubuntu_10_http.png)
+### 7. Tunnel SSH vers Apache
 
-Après le test, fermer le tunnel avec **Ctrl+C** dans le premier terminal.
+Le TP initial redirige le port local `1024` vers le serveur HTTP Apache du serveur SSH (`127.0.0.1:80`). Le tunnel SSH lui-même fonctionne sans exposer directement le port HTTP au réseau.
 
-### 7. Résumé des résultats constatés
+#### 7.1 Créer le tunnel
 
-| Vérification | Résultat | Ce que cela prouve |
-|---|---|---|
-| Kali sur `vboxnet0` | `.100/24` | Le client est sur le réseau du labo |
-| Paquet `openssh-server` sur Ubuntu | Installé | Le programme serveur est présent |
-| Service SSH | `active` et `enabled` | Il tourne maintenant et démarrera au prochain démarrage |
-| Port TCP 22 | À l’écoute et joignable | Le réseau permet de contacter SSH |
-| Connexion Kali → Ubuntu | `srv-web` | L’authentification et la commande distante fonctionnent |
-| Méthode d’authentification | `publickey` | Le serveur accepte la clé publique associée au client Kali |
-| Tunnel vers noVNC | `HTTP 200` | La page répond à travers SSH ; l’ouverture graphique reste à démontrer dans le navigateur |
+Depuis Kali :
 
-### 8. Présentation orale en une phrase
+```bash
+ssh -L 1024:127.0.0.1:80 vboxuser@ssh.group56.lab
+```
 
-« Kali, à l’adresse `.100`, se connecte en SSH à l’Ubuntu `srv-web`, à l’adresse `.20`, sur le port 22. L’authentification se fait par clé publique. J’ai ensuite redirigé le port local `16080` vers le service noVNC `6080` d’Ubuntu au travers du tunnel SSH ; `curl` reçoit HTTP 200. »
+`-L port_local:hôte_distant:port_distant` crée une redirection locale : les connexions à `127.0.0.1:1024` sont relayées par SSH vers `127.0.0.1:80` sur Ubuntu. Garder cette session ouverte pendant les tests. La création du tunnel vers Apache reste **à tester** après le rétablissement du réseau du labo.
 
-Ce TP ne prétend plus tester la connexion Debian-vers-macOS de l’ancien document, ni l’installation d’Apache/MariaDB sur la machine d’un autre étudiant. Le test de tunnel retenu ici utilise le service noVNC déjà présent sur mon Ubuntu.
+#### 7.2 Installer Apache et MariaDB sur Ubuntu
+
+Avec une autre session d’administration sur Ubuntu :
+
+```bash
+sudo apt install apache2 mariadb-server -y
+```
+
+Apache fournit le service HTTP du tunnel et MariaDB est le service de base de données utilisé dans le TP. L’installation a été autorisée, mais la commande a été interrompue par le redémarrage de l’environnement avant de confirmer son résultat. L’installation et les états des services restent **à vérifier**.
+
+#### 7.3 Vérifier le conflit de port attendu
+
+Avec le premier tunnel encore actif, tenter une seconde fois la même redirection :
+
+```bash
+ssh -L 1024:127.0.0.1:80 vboxuser@ssh.group56.lab
+```
+
+Le second client doit signaler `Address already in use`, car le port local `1024` est déjà occupé par le premier tunnel. Ce test n’a pas encore été rejoué dans le nouvel environnement.
+
+#### 7.4 Tester le port local et MariaDB
+
+Sur Kali, pendant que le tunnel est ouvert :
+
+```bash
+nc -zv localhost 1024
+```
+
+`open` confirme que le port local du tunnel accepte une connexion. Pour vérifier MariaDB, ouvrir une session SSH Ubuntu séparée et lancer :
+
+```bash
+sudo mariadb
+```
+
+La commande locale `sudo mariadb` doit être exécutée sur le serveur Ubuntu, pas sur Kali ; elle ne teste pas le tunnel HTTP. Ces deux tests restent à refaire après l’installation des services et le rétablissement du réseau.
+
+#### 7.5 Tester HTTP à travers le tunnel
+
+Sur Kali, dans un second terminal et pendant que le tunnel reste actif :
+
+```bash
+curl -I http://127.0.0.1:1024
+```
+
+Une réponse `HTTP/1.1 200 OK` d’Apache prouvera que la redirection de port fonctionne. Ce test n’a pas été réalisé après le redémarrage ; le résultat est **à confirmer**, pas annoncé comme réussi.
+
+### 8. Difficultés et état de démonstration
+
+- Les preuves Debian/macOS et les captures d’un autre étudiant ont été écartées ; le présent rapport concerne Kali et Ubuntu.
+- La connexion Kali → Ubuntu par clé, l’état actif de SSH, le démarrage automatique et le port 22 ont été vérifiés avant le redémarrage.
+- Après le redémarrage de l’environnement d’exécution, l’interface `vboxnet0` n’apparaissait plus ici et `ssh.group56.lab` ne se résolvait plus. Les tests dépendant de cette liaison sont laissés en attente.
+- L’installation Apache/MariaDB a été lancée mais interrompue par ce redémarrage ; son état doit être contrôlé avant de continuer.
+- La première connexion SSH exige de vérifier l’empreinte du serveur ; ne pas désactiver la vérification de clé d’hôte.
+
+### 9. Conclusion
+
+Le TP reprend bien le déroulement original et ses terminaux sont adaptés à Kali/Ubuntu. Les vérifications live déjà faites confirment OpenSSH actif, activé au démarrage, joignable sur le port 22 et accessible par clé. La connexion inverse et la partie tunnel vers Apache/MariaDB restent à rejouer après le retour du réseau du labo ; aucune réussite n’est revendiquée pour ces étapes.
 
 ---
 
