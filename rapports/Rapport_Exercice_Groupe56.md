@@ -5,7 +5,7 @@
 **Domaine :** `group56.lab`
 **Réseau isolé :** `192.168.56.0/24`
 
-> Le sujet indiquait `groupeX.lab`; pour ce labo, `X=56` a été retenu, d’où `group56.lab`. Les commandes et résultats ci-dessous proviennent des tests consignés sur les VMs. Les PNG sont des rendus visuels lisibles de ces sorties réelles, avec le style de terminal Kali ou Ubuntu — pas des photos du bureau. Les sorties brutes sont conservées dans [`preuves/`](preuves/) et les configurations, sans secret TSIG, dans [`configs/`](configs/).
+> Le sujet indiquait `groupeX.lab`; pour ce labo, `X=56` a été retenu, d’où `group56.lab`. Les commandes et résultats ci-dessous proviennent des tests consignés sur les VMs. Les PNG sont des rendus visuels lisibles de ces sorties réelles, avec le style de terminal Kali ou Ubuntu — pas des photos du bureau. Les sorties brutes sont conservées dans [`preuves/`](../exercice-groupe56/preuves/) et les configurations, sans secret TSIG, dans [`configs/`](../exercice-groupe56/configs/).
 
 ## 1. Architecture du labo
 
@@ -254,4 +254,4 @@ La première commande ouvre le tunnel local ; `curl` demande ensuite la page noV
 
 ## 10. Sources des preuves
 
-Les captures sont présentées au fil des étapes, avec une explication pour chaque commande ou test. Leurs sorties sources sont conservées dans [`preuves/`](preuves/) ; les configurations publiées dans [`configs/`](configs/) ne contiennent pas le secret TSIG. La fermeture propre du tunnel, étape de nettoyage, est également consignée dans `preuves/06_failover_ssh_novnc.txt`.
+Les captures sont présentées au fil des étapes, avec une explication pour chaque commande ou test. Leurs sorties sources sont conservées dans [`preuves/`](../exercice-groupe56/preuves/) ; les configurations publiées dans [`configs/`](../exercice-groupe56/configs/) ne contiennent pas le secret TSIG. La fermeture propre du tunnel, étape de nettoyage, est également consignée dans `../exercice-groupe56/preuves/06_failover_ssh_novnc.txt`.

@@ -1153,7 +1153,7 @@ Le serveur DNS BIND9 est bien installé et configuré sur Ubuntu. Les zones dire
 **Domaine :** `group56.lab`
 **Réseau isolé :** `192.168.56.0/24`
 
-> Le sujet indiquait `groupeX.lab`; pour ce labo, `X=56` a été retenu, d’où `group56.lab`. Les commandes et résultats ci-dessous proviennent des tests consignés sur les VMs. Les PNG sont des rendus visuels lisibles de ces sorties réelles, avec le style de terminal Kali ou Ubuntu — pas des photos du bureau. Les sorties brutes sont conservées dans [`preuves/`](exercice-groupe56/preuves/) et les configurations, sans secret TSIG, dans [`configs/`](exercice-groupe56/configs/).
+> Le sujet indiquait `groupeX.lab`; pour ce labo, `X=56` a été retenu, d’où `group56.lab`. Le rapport autonome est aussi disponible dans [`rapports/Rapport_Exercice_Groupe56.md`](rapports/Rapport_Exercice_Groupe56.md). Les commandes et résultats ci-dessous proviennent des tests consignés sur les VMs. Les PNG sont des rendus visuels lisibles de ces sorties réelles, avec le style de terminal Kali ou Ubuntu — pas des photos du bureau. Les sorties brutes sont conservées dans [`preuves/`](exercice-groupe56/preuves/) et les configurations, sans secret TSIG, dans [`configs/`](exercice-groupe56/configs/).
 
 ### 1. Architecture du labo
 
