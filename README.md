@@ -1153,7 +1153,7 @@ Le serveur DNS BIND9 est bien installé et configuré sur Ubuntu. Les zones dire
 **Domaine :** `group56.lab`
 **Réseau isolé :** `192.168.56.0/24`
 
-> Le sujet indiquait `groupeX.lab`; pour ce labo, `X=56` a été retenu, d’où `group56.lab`. Le rapport autonome est aussi disponible dans [`rapports/Rapport_Exercice_Groupe56.md`](rapports/Rapport_Exercice_Groupe56.md). Les commandes et résultats ci-dessous proviennent des tests consignés sur les VMs. Les PNG sont des rendus visuels lisibles de ces sorties réelles, avec le style de terminal Kali ou Ubuntu — pas des photos du bureau. Les sorties brutes sont conservées dans [preuves texte](captures/) et les configurations, sans secret TSIG, dans [configurations](configs/group56/).
+> Le sujet indiquait `groupeX.lab`; pour ce labo, `X=56` a été retenu, d’où `group56.lab`. Les commandes et résultats ci-dessous proviennent des tests consignés sur les VMs. Les PNG sont des rendus visuels lisibles de ces sorties réelles, avec le style de terminal Kali ou Ubuntu — pas des photos du bureau. Les sorties brutes sont conservées dans [preuves texte](captures/) et les configurations, sans secret TSIG, dans [configurations](configs/group56/).
 
 ### 1. Architecture du labo
 
@@ -1204,6 +1204,38 @@ Cette sortie confirme que Kea fonctionne et écoute sur UDP/67 à l’adresse la
 Les états `active` confirment que SSH, TigerVNC et websockify tournent. Les ports VNC/noVNC sont liés à localhost pour passer par le tunnel SSH.
 
 ![05 — srv-web : SSH/VNC/noVNC actifs et ports d’écoute](captures/exercice_g56_05_services_srvweb.png)
+
+
+#### Commandes simples à refaire et à expliquer
+
+Les captures gardent les commandes de preuve consignées. Pour refaire les vérifications en classe, voici des versions courtes avec leur rôle ; les adresses correspondent au réseau de ce labo.
+
+**Depuis Kali (client1) :**
+
+- `ip -4 -br a show vboxnet0` — vérifier l’adresse du client sur le réseau isolé.
+- `nmcli -f IP4.ADDRESS,IP4.DNS,IP4.DOMAIN device show vboxnet0` — afficher le bail, les DNS et le domaine reçus.
+- `dig @192.168.56.10 srv-web.group56.lab A +short` — demander l’adresse de `srv-web` à ns1.
+- `dig @192.168.56.10 -x 192.168.56.20 +short` — faire la résolution inverse de srv-web.
+- `dig @192.168.56.11 group56.lab SOA +short` — lire le serial servi par le secondaire ns2.
+- `getent hosts srv-web` puis `ping -c 2 srv-web` — vérifier la résolution courte et la connectivité.
+- `dig @192.168.56.10 group56.lab AXFR +time=2 +tries=1` — vérifier qu’un transfert non autorisé est refusé.
+- `dig @192.168.56.10 version.bind chaos txt +short` — vérifier que la version BIND est masquée.
+- `ssh vboxuser@ssh.group56.lab hostname` — ouvrir SSH par le nom DNS et afficher le nom du serveur.
+
+**Sur les serveurs Ubuntu concernés :**
+
+- `sudo named-checkzone group56.lab /etc/bind/zones/db.group56.lab` — valider la zone directe.
+- `sudo systemctl is-active bind9` — vérifier si BIND tourne.
+- `sudo systemctl is-active kea-dhcp4-server` et `sudo ss -lunp | grep :67` — vérifier Kea et son port DHCP.
+- `sudo grep '^192.168.56.100,' /var/lib/kea/kea-leases4.csv` — vérifier le bail réservé à client1.
+- `sudo rndc flushname google.com`, puis `dig @127.0.0.1 google.com +stats` — vider une entrée et observer la requête DNS.
+
+**Pour noVNC, depuis Kali :**
+
+- `ssh -fN -L 16080:localhost:6080 vboxuser@novnc.group56.lab` — créer le tunnel SSH local.
+- `curl -s http://localhost:16080/vnc.html | head -n 2` — vérifier que la page web répond dans le tunnel.
+
+Ces commandes courtes servent de mémo pour refaire et expliquer les tests ; les sorties brutes et les captures de preuve restent conservées séparément.
 
 ### 2. DNS primaire : récursion, redirecteur et ACL
 
