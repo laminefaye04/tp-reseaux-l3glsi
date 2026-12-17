@@ -29,21 +29,31 @@ La première capture vérifie l’adresse et la route du client Kali sur le rés
 
 **01 — Kali : interface host-only et route du labo**
 
+`ip -4 -br a` affiche rapidement l’adresse IPv4 de Kali. La route confirme que le réseau labo est bien `192.168.56.0/24`.
+
 ![01 — Kali : interface host-only et route du labo](../captures/exercice_g56_01_reseau_client.png)
 
 **02 — ns1 : adresse labo et BIND actif**
+
+Je vérifie par SSH que la machine répond comme `ns1`, porte l’adresse `.10` sur son interface labo et que BIND est actif.
 
 ![02 — ns1 : adresse labo et BIND actif](../captures/exercice_g56_02_service_ns1.png)
 
 **03 — ns2 : adresse labo et BIND actif**
 
+Même contrôle pour le secondaire : `ns2` doit répondre sur `.11` et son service BIND doit être actif.
+
 ![03 — ns2 : adresse labo et BIND actif](../captures/exercice_g56_03_service_ns2.png)
 
 **04 — dhcp : Kea actif et écoute UDP/67 sur le réseau isolé**
 
+Cette sortie confirme que Kea fonctionne et écoute sur UDP/67 à l’adresse labo `.5`, et non sur le LAN de la box.
+
 ![04 — dhcp : Kea actif et écoute UDP/67 sur le réseau isolé](../captures/exercice_g56_04_service_kea.png)
 
 **05 — srv-web : SSH/VNC/noVNC actifs et ports d’écoute**
+
+Les états `active` confirment que SSH, TigerVNC et websockify tournent. Les ports VNC/noVNC sont liés à localhost pour passer par le tunnel SSH.
 
 ![05 — srv-web : SSH/VNC/noVNC actifs et ports d’écoute](../captures/exercice_g56_05_services_srvweb.png)
 
@@ -54,6 +64,8 @@ BIND9 est installé sur `ns1`. Le service écoute sur `127.0.0.1` et `192.168.56
 Après vidage ciblé du cache, deux requêtes identiques pour `google.com` ont donné des temps de **218 ms puis 0 ms** (mesure faite sur ns1). Les temps dépendent du réseau et peuvent varier d’un essai à l’autre.
 
 **06 — Cache récursif : première requête et réponse répétée**
+
+`rndc flushname` vide l’entrée de cache avant le test. La première requête prend 218 ms ; la seconde, servie depuis le cache, 0 ms.
 
 ![06 — Cache récursif : première requête et réponse répétée](../captures/exercice_g56_06_cache_recursif.png)
 
@@ -69,17 +81,25 @@ Chaque capture ci-dessous conserve la commande de contrôle ou le groupe de requ
 
 **07 — Vérification de la zone directe sur ns1**
 
+`named-checkzone` vérifie que BIND peut charger la zone directe et que son serial est bien `2026121604`. `OK` indique que le contrôle passe.
+
 ![07 — Vérification de la zone directe sur ns1](../captures/exercice_g56_07_zone_direct_check.png)
 
 **08 — Vérification de la zone inverse sur ns1**
+
+Même vérification pour la zone inverse, qui associe les adresses du réseau aux noms des machines.
 
 ![08 — Vérification de la zone inverse sur ns1](../captures/exercice_g56_08_zone_reverse_check.png)
 
 **09 — Interrogation des SOA, NS, A, MX, TXT et CNAME depuis Kali**
 
+Chaque itération de `dig` demande un type d’enregistrement à ns1. Les réponses montrent les serveurs DNS, les adresses, le MX, le TXT et les alias.
+
 ![09 — Interrogation des SOA, NS, A, MX, TXT et CNAME depuis Kali](../captures/exercice_g56_09_zone_direct_records.png)
 
 **10 — Résolution inverse des cinq adresses du labo depuis Kali**
+
+Les requêtes `dig -x` vérifient que les cinq adresses fixes et réservées retournent leur nom PTR attendu.
 
 ![10 — Résolution inverse des cinq adresses du labo depuis Kali](../captures/exercice_g56_10_zone_reverse_records.png)
 
@@ -100,17 +120,25 @@ Les captures distinguent les options reçues sur Kali, la réservation Kea, les 
 
 **11 — Kali : adresse réservée, serveurs DNS et domaine de recherche**
 
+`nmcli` montre les paramètres reçus par l’interface de Kali : bail `.100`, deux DNS et domaine de recherche `group56.lab`.
+
 ![11 — Kali : adresse réservée, serveurs DNS et domaine de recherche](../captures/exercice_g56_11_client_dhcp_options.png)
 
 **12 — dhcp : réservation de client1 dans le fichier des baux Kea**
+
+La ligne du CSV Kea confirme que l’adresse `.100` est enregistrée pour `client1`.
 
 ![12 — dhcp : réservation de client1 dans le fichier des baux Kea](../captures/exercice_g56_12_reservation_kea.png)
 
 **13 — dhcp : événements d’allocation de baux consignés par Kea**
 
+Le journal garde plusieurs allocations historiques. Les entrées `.101` ont un identifiant client différent ; le bail réservé actuel de Kali est `.100`.
+
 ![13 — dhcp : événements d’allocation de baux consignés par Kea](../captures/exercice_g56_13_kea_lease_logs.png)
 
 **14 — Kali : résolution de client1/srv-web et ping du nom court**
+
+`getent` résout les noms courts, puis `ping` envoie deux paquets à `srv-web`. Les deux réponses confirment la connectivité.
 
 ![14 — Kali : résolution de client1/srv-web et ping du nom court](../captures/exercice_g56_14_client_names_ping.png)
 
@@ -122,15 +150,21 @@ Le journal Kea conserve aussi des événements d’autres allocations du pool dy
 
 **15 — ns2 renvoie le serial propagé et les enregistrements de test**
 
+Le SOA servi par ns2 porte le même serial que ns1 ; les réponses suivantes confirment que les données de zone sont présentes sur le secondaire.
+
 ![ns2 : serial et enregistrements](../captures/exercice_g56_15_secondary_serial_records.png)
 
 **16 — Le journal de ns2 confirme les transferts authentifiés par TSIG**
+
+Le journal montre le transfert réussi des deux zones avec TSIG et le serial attendu. Seul le nom de la clé apparaît, jamais son secret.
 
 ![Journal de transfert TSIG](../captures/exercice_g56_16_tsig_transfer_logs.png)
 
 Un essai `dig @192.168.56.10 group56.lab AXFR` depuis Kali reçoit **REFUSED**, car le transfert est réservé à la clé TSIG utilisée par ns2.
 
 **17 — AXFR non signé refusé par ns1**
+
+La tentative de transfert complet sans clé est refusée (`REFUSED`), comme prévu par la configuration.
 
 ![AXFR refusé](../captures/exercice_g56_17_axfr_refused.png)
 
@@ -145,13 +179,19 @@ Un essai `dig @192.168.56.10 group56.lab AXFR` depuis Kali reçoit **REFUSED**, 
 
 **18 — La version BIND est masquée**
 
+La requête CHAOS `version.bind` ne révèle pas la version du serveur : BIND renvoie `none`.
+
 ![version.bind renvoie none](../captures/exercice_g56_18_version_hidden.png)
 
 **19 — Règles UFW relevées sur ns1**
 
+Je contrôle les règles UFW de ns1 : le DNS est autorisé depuis le réseau du labo, tandis que la politique entrante par défaut est restrictive.
+
 ![UFW ns1](../captures/exercice_g56_19_firewall_ns1.png)
 
 **20 — Règles UFW relevées sur ns2**
+
+Même contrôle sur ns2 pour vérifier que le secondaire applique les règles prévues.
 
 ![UFW ns2](../captures/exercice_g56_20_firewall_ns2.png)
 
@@ -161,13 +201,19 @@ Pour le test de bascule, le service BIND de ns1 a été arrêté. Pendant cet ar
 
 **21 — Arrêt de BIND sur ns1**
 
+J’arrête BIND sur ns1 pour simuler sa panne. Le résultat `inactive` confirme que l’arrêt a bien eu lieu.
+
 ![BIND ns1 arrêté](../captures/exercice_g56_21_failover_stop_ns1.png)
 
 **22 — ns2 continue les résolutions pendant l’arrêt de ns1**
 
+Pendant cette panne, les requêtes sont envoyées directement à ns2. Il répond pour les enregistrements directs, le nom de test et le PTR.
+
 ![Résolution par le secondaire pendant le failover](../captures/exercice_g56_22_failover_dns_ns2.png)
 
 **23 — Redémarrage de BIND sur ns1**
+
+Après le test, je redémarre BIND sur ns1 ; `active` confirme le retour du service.
 
 ![BIND ns1 redémarré](../captures/exercice_g56_23_failover_restart_ns1.png)
 
@@ -181,9 +227,13 @@ La capture 24 montre l’accès SSH par l’alias DNS. La capture 25 reprend, da
 
 **24 — Connexion SSH à srv-web par son alias DNS**
 
+La connexion SSH utilise l’alias DNS `ssh.group56.lab`. Le nom d’hôte retourné est `srv-web`.
+
 ![24 — Connexion SSH à srv-web par son alias DNS](../captures/exercice_g56_24_ssh_alias.png)
 
 **25 — Page noVNC accessible dans le tunnel SSH : HTTP 200**
+
+La première commande ouvre le tunnel local ; `curl` demande ensuite la page noVNC à travers ce tunnel et reçoit HTTP 200. Cela valide la page web, pas encore la saisie interactive du mot de passe VNC.
 
 ![Tunnel SSH puis réponse HTTP 200 de noVNC](../captures/exercice_g56_25_novnc_tunnel_http.png)
 
