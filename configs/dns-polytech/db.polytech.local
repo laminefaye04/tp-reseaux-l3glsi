@@ -1,0 +1,11 @@
+$TTL 3600
+@   IN SOA ns1.polytech.local. admin.polytech.local. (
+        2026121501 ; serial
+        3600       ; refresh
+        900        ; retry
+        604800     ; expire
+        3600 )     ; negative cache TTL
+@        IN NS  ns1.polytech.local.
+ns1      IN A   192.168.10.1
+www      IN A   192.168.10.1
+srv-dhcp IN A   192.168.10.1

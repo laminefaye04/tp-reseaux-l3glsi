@@ -6,6 +6,8 @@
 **Cours :** Services Réseaux Avancés — L3 GLSI (DGI-ESP)  
 **Année :** 2026-2027
 
+**Configuration versionnée :** voir le [catalogue des configurations](../configs/README.md). La copie exacte de `/etc/xrdp/startwm.sh` utilisée pour corriger le démarrage n’est pas encore archivée.
+
 ## 1. Objectif
 
 L’objectif du TP était de configurer et tester un accès distant graphique avec RDP.

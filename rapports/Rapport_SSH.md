@@ -4,7 +4,9 @@
 **Classe :** GLSI3B  
 
 **Matière :** Administration Systèmes & Réseaux — Service OpenSSH  
-**Environnement :** Serveur Debian GNU/Linux 13 (trixie) + poste client macOS  
+**Environnement :** Serveur Debian GNU/Linux 13 (trixie) + poste client macOS
+
+**Configuration versionnée :** voir le [catalogue des configurations](../configs/README.md). Le fichier exact `sshd_config` utilisé n’est pas encore archivé ; je ne prétends donc pas qu’il a été remis dans le dépôt.
 
 ---
 

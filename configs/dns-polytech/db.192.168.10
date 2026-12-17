@@ -1,0 +1,10 @@
+$TTL 3600
+@   IN SOA ns1.polytech.local. admin.polytech.local. (
+        2026121501
+        3600
+        900
+        604800
+        3600 )
+@   IN NS  ns1.polytech.local.
+1   IN PTR ns1.polytech.local.
+1   IN PTR www.polytech.local.

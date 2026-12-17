@@ -8,6 +8,8 @@
 **Serveur DNS :** Ubuntu `ubuntuu` (`vboxuser`) — 192.168.10.1 (enp0s8)  
 **Client de test :** Kali (`cypher221`) — 192.168.10.254 (vboxnet0)
 
+Les fichiers BIND et zones consignés pour ce TP sont versionnés dans [`configs/dns-polytech/`](../configs/dns-polytech/). Ils ne contiennent aucun secret TSIG.
+
 ---
 
 ## 1. Objectif
@@ -197,7 +199,7 @@ dig @192.168.10.1 ns1.polytech.local A +noall +answer +comments
 
 ![dig ns1](../captures/dns_10_dig_ns1.png)
 
-Le serveur répond bien (`NOERROR`) et donne l’IP `192.168.10.1`. Le flag `aa` montre que le serveur est autoritaire pour la zone.
+**Résultat à ne pas annoncer comme réussi :** la capture ci-dessus montre trois délais d’attente puis `no servers could be reached`. Le fichier de sortie texte conservé contient, lui, une réponse `NOERROR` : les deux preuves se contredisent. Il faut refaire le test et remplacer les preuves avant de présenter la résolution comme validée.
 
 ### 6.2 Résolution directe de `www.polytech.local`
 
@@ -209,7 +211,7 @@ dig @192.168.10.1 www.polytech.local A +short
 
 ![dig www](../captures/dns_11_dig_www.png)
 
-La résolution renvoie bien `192.168.10.1`.
+La capture montre également des délais d’attente. La résolution de `www` n’est donc pas validée par cette preuve ; elle est à refaire.
 
 ### 6.3 Résolution inverse de `192.168.10.1`
 
@@ -221,7 +223,7 @@ dig @192.168.10.1 -x 192.168.10.1 +noall +answer +comments
 
 ![dig reverse](../captures/dns_12_dig_reverse.png)
 
-La résolution inverse fonctionne aussi : on récupère les noms `ns1.polytech.local.` et `www.polytech.local.`.
+La capture montre des délais d’attente pour la résolution inverse. Ce test est à refaire avant de le présenter comme réussi.
 
 ---
 
@@ -234,15 +236,15 @@ La résolution inverse fonctionne aussi : on récupère les noms `ns1.polytech.l
 | Zone directe valide | OK |
 | Zone inverse valide | OK |
 | Service `bind9` actif | OK |
-| Résolution directe `ns1` | OK (192.168.10.1) |
-| Résolution directe `www` | OK (192.168.10.1) |
-| Résolution inverse `192.168.10.1` | OK (PTR vers ns1/www) |
+| Résolution directe `ns1` | À refaire (preuves contradictoires : timeout sur la capture, `NOERROR` dans la sortie texte) |
+| Résolution directe `www` | À refaire (timeout sur la capture) |
+| Résolution inverse `192.168.10.1` | À refaire (timeout sur la capture) |
 
 ## 8. Remarques
 
-- J’ai eu l’avertissement de `dig` sur `.local` (réservé à mDNS), mais ça n’a pas empêché la résolution dans notre TP.
+- Le suffixe `.local` est réservé à mDNS et peut causer des avertissements ; surtout, les captures client actuelles montrent des timeouts, donc il faut vérifier la connectivité et refaire ces requêtes.
 - La zone inverse est faite pour le réseau du labo `192.168.10.0/24`.
 
 ## 9. Conclusion
 
-Le serveur DNS BIND9 est bien installé et configuré sur Ubuntu. Les zones directe et inverse sont valides, et les tests depuis Kali montrent que la résolution fonctionne correctement.
+Les preuves montrent que BIND et la validation des zones ont été contrôlés côté serveur. En revanche, les captures de requêtes depuis Kali montrent des timeouts ; je ne conclus pas que la résolution client est fonctionnelle tant que ces tests n’ont pas été refaits avec des preuves cohérentes.

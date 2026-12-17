@@ -8,6 +8,8 @@
 **Serveur DHCP :** Ubuntu `ubuntuu` (`vboxuser`) — 192.168.10.1/24 (enp0s8)  
 **Client de test :** Kali (`cypher221`) — interface `vboxnet0` (réseau isolé)
 
+La configuration Kea consignée pour ce TP est versionnée dans [`configs/dhcp-kea/kea-dhcp4.json`](../configs/dhcp-kea/kea-dhcp4.json). Elle n’inclut aucun identifiant secret.
+
 ---
 
 ## 1. Objectif
@@ -151,7 +153,7 @@ sudo nmap --script broadcast-dhcp-discover -e vboxnet0
 ![Découverte DHCP depuis Kali](../captures/dhcp_06_nmap_discover.png)
 
 Le serveur DHCP `192.168.10.1` répond bien. On voit une offre avec :
-- IP proposée : `192.168.10.100`
+- IP proposée dans cette réponse Nmap : `192.168.10.102` (ne pas confondre avec le bail réel `.101` obtenu ensuite par `dhcpcd`)
 - passerelle : `192.168.10.1`
 - DNS : `1.1.1.1`, `8.8.8.8`
 - domaine : `lab.local`

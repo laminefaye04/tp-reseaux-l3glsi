@@ -8,6 +8,8 @@
 **Machine cliente :** Kali Linux (`cypher221`) — 192.168.1.220  
 **Machine serveur :** Ubuntu `ubuntuu` (`vboxuser`) — 192.168.1.135 (enp0s3) / 192.168.10.1 (enp0s8)
 
+**Configurations :** voir le [catalogue versionné](../configs/README.md). Le dépôt ne contient pas encore de copie vérifiée du `xstartup` et des fichiers système VNC/noVNC de cette ancienne VM.
+
 ---
 
 ## 1. Objectif

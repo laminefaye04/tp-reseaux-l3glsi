@@ -24,6 +24,7 @@ Réseau principal : `192.168.1.0/24` (accès/admin). Réseau isolé VirtualBox (
 
 **Matière :** Administration Systèmes & Réseaux — Service OpenSSH  
 **Environnement :** Serveur Debian GNU/Linux 13 (trixie) + poste client macOS  
+**Configuration versionnée :** voir le [catalogue des configurations](configs/README.md). Le fichier exact `sshd_config` utilisé n’est pas encore archivé ; je ne prétends donc pas qu’il a été remis dans le dépôt.
 
 ---
 
@@ -249,6 +250,7 @@ Le TP SSH est fonctionnel : le serveur OpenSSH est installé et actif sur Debian
 
 **Cours :** Services Réseaux Avancés — L3 GLSI (DGI-ESP)  
 **Année :** 2026-2027
+**Configuration versionnée :** voir le [catalogue des configurations](configs/README.md). La copie exacte de `/etc/xrdp/startwm.sh` utilisée pour corriger le démarrage n’est pas encore archivée.
 
 ### 1. Objectif
 
@@ -367,6 +369,7 @@ Le TP RDP a été réalisé en version Linux : xRDP est installé et actif sur U
 **Cours :** Services Réseaux Avancés — L3 GLSI  
 **Machine cliente :** Kali Linux (`cypher221`) — 192.168.1.220  
 **Machine serveur :** Ubuntu `ubuntuu` (`vboxuser`) — 192.168.1.135 (enp0s3) / 192.168.10.1 (enp0s8)
+**Configurations :** voir le [catalogue versionné](configs/README.md). Le dépôt ne contient pas encore de copie vérifiée du `xstartup` et des fichiers système VNC/noVNC de cette ancienne VM.
 
 ---
 
@@ -661,6 +664,7 @@ Le serveur VNC fonctionne sur Ubuntu, noVNC/websockify est en place, et l’acc�
 **Cours :** Services Réseaux Avancés — L3 GLSI  
 **Serveur DHCP :** Ubuntu `ubuntuu` (`vboxuser`) — 192.168.10.1/24 (enp0s8)  
 **Client de test :** Kali (`cypher221`) — interface `vboxnet0` (réseau isolé)
+La configuration Kea consignée pour ce TP est versionnée dans [`configs/dhcp-kea/kea-dhcp4.json`](configs/dhcp-kea/kea-dhcp4.json). Elle n’inclut aucun identifiant secret.
 
 ---
 
@@ -805,7 +809,7 @@ sudo nmap --script broadcast-dhcp-discover -e vboxnet0
 ![Découverte DHCP depuis Kali](captures/dhcp_06_nmap_discover.png)
 
 Le serveur DHCP `192.168.10.1` répond bien. On voit une offre avec :
-- IP proposée : `192.168.10.100`
+- IP proposée dans cette réponse Nmap : `192.168.10.102` (ne pas confondre avec le bail réel `.101` obtenu ensuite par `dhcpcd`)
 - passerelle : `192.168.10.1`
 - DNS : `1.1.1.1`, `8.8.8.8`
 - domaine : `lab.local`
@@ -904,6 +908,7 @@ Le service Kea DHCP fonctionne correctement sur le réseau isolé. Le serveur at
 **Cours :** Services Réseaux Avancés — L3 GLSI  
 **Serveur DNS :** Ubuntu `ubuntuu` (`vboxuser`) — 192.168.10.1 (enp0s8)  
 **Client de test :** Kali (`cypher221`) — 192.168.10.254 (vboxnet0)
+Les fichiers BIND et zones consignés pour ce TP sont versionnés dans [`configs/dns-polytech/`](configs/dns-polytech/). Ils ne contiennent aucun secret TSIG.
 
 ---
 
@@ -1094,7 +1099,7 @@ dig @192.168.10.1 ns1.polytech.local A +noall +answer +comments
 
 ![dig ns1](captures/dns_10_dig_ns1.png)
 
-Le serveur répond bien (`NOERROR`) et donne l’IP `192.168.10.1`. Le flag `aa` montre que le serveur est autoritaire pour la zone.
+**Résultat à ne pas annoncer comme réussi :** la capture ci-dessus montre trois délais d’attente puis `no servers could be reached`. Le fichier de sortie texte conservé contient, lui, une réponse `NOERROR` : les deux preuves se contredisent. Il faut refaire le test et remplacer les preuves avant de présenter la résolution comme validée.
 
 #### 6.2 Résolution directe de `www.polytech.local`
 
@@ -1106,7 +1111,7 @@ dig @192.168.10.1 www.polytech.local A +short
 
 ![dig www](captures/dns_11_dig_www.png)
 
-La résolution renvoie bien `192.168.10.1`.
+La capture montre également des délais d’attente. La résolution de `www` n’est donc pas validée par cette preuve ; elle est à refaire.
 
 #### 6.3 Résolution inverse de `192.168.10.1`
 
@@ -1118,7 +1123,7 @@ dig @192.168.10.1 -x 192.168.10.1 +noall +answer +comments
 
 ![dig reverse](captures/dns_12_dig_reverse.png)
 
-La résolution inverse fonctionne aussi : on récupère les noms `ns1.polytech.local.` et `www.polytech.local.`.
+La capture montre des délais d’attente pour la résolution inverse. Ce test est à refaire avant de le présenter comme réussi.
 
 ---
 
@@ -1131,18 +1136,18 @@ La résolution inverse fonctionne aussi : on récupère les noms `ns1.polytech.l
 | Zone directe valide | OK |
 | Zone inverse valide | OK |
 | Service `bind9` actif | OK |
-| Résolution directe `ns1` | OK (192.168.10.1) |
-| Résolution directe `www` | OK (192.168.10.1) |
-| Résolution inverse `192.168.10.1` | OK (PTR vers ns1/www) |
+| Résolution directe `ns1` | À refaire (preuves contradictoires : timeout sur la capture, `NOERROR` dans la sortie texte) |
+| Résolution directe `www` | À refaire (timeout sur la capture) |
+| Résolution inverse `192.168.10.1` | À refaire (timeout sur la capture) |
 
 ### 8. Remarques
 
-- J’ai eu l’avertissement de `dig` sur `.local` (réservé à mDNS), mais ça n’a pas empêché la résolution dans notre TP.
+- Le suffixe `.local` est réservé à mDNS et peut causer des avertissements ; surtout, les captures client actuelles montrent des timeouts, donc il faut vérifier la connectivité et refaire ces requêtes.
 - La zone inverse est faite pour le réseau du labo `192.168.10.0/24`.
 
 ### 9. Conclusion
 
-Le serveur DNS BIND9 est bien installé et configuré sur Ubuntu. Les zones directe et inverse sont valides, et les tests depuis Kali montrent que la résolution fonctionne correctement.
+Les preuves montrent que BIND et la validation des zones ont été contrôlés côté serveur. En revanche, les captures de requêtes depuis Kali montrent des timeouts ; je ne conclus pas que la résolution client est fonctionnelle tant que ces tests n’ont pas été refaits avec des preuves cohérentes.
 
 ---
 
@@ -1440,4 +1445,4 @@ Les captures sont présentées au fil des étapes, avec une explication pour cha
 
 ## Conclusion générale
 
-Ces travaux m’ont permis de pratiquer SSH, RDP, VNC/noVNC, DHCP et DNS, puis de les intégrer dans un même labo avec DNS primaire/secondaire, Kea, TSIG et filtrage réseau. Le scénario additionnel `group56.lab` est documenté avec ses configurations et sorties réelles dans `exercice-groupe56/`. La connexion graphique finale dans noVNC reste à confirmer manuellement avec le mot de passe VNC.
+Ces travaux m’ont permis de pratiquer SSH, RDP, VNC/noVNC, DHCP et DNS, puis de les intégrer dans un même labo avec DNS primaire/secondaire, Kea, TSIG et filtrage réseau. Le scénario `group56.lab` est documenté dans `rapports/Rapport_Exercice_Groupe56.md`, avec ses fichiers versionnés dans `configs/group56/` et ses preuves dans `captures/`. La saisie interactive du mot de passe VNC pour ce scénario reste à confirmer manuellement ; aucun mot de passe ne doit être publié.
