@@ -1,0 +1,59 @@
+Tests exécutés le 17/12/2026 depuis Kali 192.168.56.100 vers srv-web Ubuntu 192.168.56.20.
+
+=== 01_kali_network (kali) ===
+$ ip -4 -br a show vboxnet0
+vboxnet0         UP             192.168.56.100/24
+[exit=0]
+
+=== 02_ubuntu_package (ubuntu) ===
+$ dpkg-query -W openssh-server
+openssh-server	1:10.2p1-2ubuntu3.8
+[exit=0]
+
+=== 03_ubuntu_service (ubuntu) ===
+$ systemctl is-active ssh
+active
+[exit=0]
+
+=== 04_ubuntu_enable (ubuntu) ===
+$ systemctl is-enabled ssh
+enabled
+[exit=0]
+
+=== 05_ubuntu_port (ubuntu) ===
+$ ss -lnt | grep ":22 "
+LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*
+LISTEN 0      4096            [::]:22           [::]:*
+[exit=0]
+
+=== 06_kali_port (kali) ===
+$ nc -zv -w 2 192.168.56.20 22
+192.168.56.20 [192.168.56.20] 22 (ssh) open
+[exit=0]
+
+=== 07_ssh_login (kali) ===
+$ ssh -o BatchMode=yes vboxuser@ssh.group56.lab hostname
+srv-web
+[exit=0]
+
+=== 08_publickey (kali) ===
+$ ssh -v -o HostKeyAlias=ssh.group56.lab -o BatchMode=yes vboxuser@192.168.56.20 true 2>&1 | grep 'Authenticated to'
+Authenticated to 192.168.56.20 ([192.168.56.20]:22) using "publickey".
+[exit=0]
+
+=== 09_tunnel (kali) ===
+$ ssh -o HostKeyAlias=ssh.group56.lab -N -L 16080:127.0.0.1:6080 vboxuser@192.168.56.20
+[exit=0]
+
+=== 10_http (kali) ===
+$ curl -sS -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:16080/vnc.html
+HTTP 200
+[exit=0]
+
+=== 04a_ubuntu_enable_action (ubuntu) ===
+$ sudo -n systemctl enable ssh
+Synchronizing state of ssh.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable ssh
+Created symlink '/etc/systemd/system/sshd.service' → '/usr/lib/systemd/system/ssh.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/ssh.service' → '/usr/lib/systemd/system/ssh.service'.
+[exit=0]

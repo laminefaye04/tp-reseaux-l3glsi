@@ -3,10 +3,9 @@
 **Nom :** Mamadou Lamine Faye  
 **Classe :** GLSI3B
 
-Ce document regroupe tous les rapports des TPs (fusionnés en un seul fichier) dans l'ordre : SSH, RDP, VNC/noVNC, DHCP, DNS.
+Ce document regroupe les rapports SSH, RDP, VNC/noVNC, DHCP et DNS, puis l’exercice de synthèse. Le TP SSH a été repris avec Kali et Ubuntu ; les preuves nouvelles sont issues des tests exécutés le 17/12/2026.
 
-**Contexte du labo :** Kali Linux (machine cliente) et Ubuntu sous VirtualBox (machine serveur, utilisateur `vboxuser`), administration à distance via SSH.  
-Réseau principal : `192.168.1.0/24` (accès/admin). Réseau isolé VirtualBox (`192.168.10.0/24`) utilisé pour les tests DHCP/DNS sans impacter le LAN.
+**Contexte :** les anciens TPs utilisent parfois le réseau isolé `192.168.10.0/24`. Le TP SSH repris et l’exercice de synthèse utilisent le labo VirtualBox `192.168.56.0/24`, avec Kali comme client et Ubuntu comme serveur.
 
 ## Sommaire
 - [1. SSH](#1-ssh)
@@ -22,234 +21,196 @@ Réseau principal : `192.168.1.0/24` (accès/admin). Réseau isolé VirtualBox (
 
 ## 1. SSH
 
-**Matière :** Administration Systèmes & Réseaux — Service OpenSSH  
-**Environnement :** Serveur Debian GNU/Linux 13 (trixie) + poste client macOS  
-**Configuration versionnée :** voir le [catalogue des configurations](configs/README.md). Le fichier exact `sshd_config` utilisé n’est pas encore archivé ; je ne prétends donc pas qu’il a été remis dans le dépôt.
+**Client Kali et serveur Ubuntu**
 
----
+**Étudiant :** Mamadou Lamine Faye<br>
+**Classe :** GLSI3B<br>
+**Client :** Kali Linux, `cypher221`, `192.168.56.100`<br>
+**Serveur :** Ubuntu 26.04.1 LTS, `srv-web`, `192.168.56.20`<br>
+**Date des tests repris dans ce rapport :** 17/12/2026
 
-### 1. Objectif
+> Cette version reprend le TP SSH avec mon Kali et l’Ubuntu du labo. Elle remplace les anciens essais faits sur Debian/macOS et n’utilise pas les preuves de mon ami. Les commandes ont été exécutées dans cet environnement et leurs sorties sont conservées dans [`captures/ssh_kali_ubuntu_preuves.txt`](captures/ssh_kali_ubuntu_preuves.txt). Les images de terminal sont des rendus lisibles de ces sorties, pas des captures photographiques du bureau.
 
-Le but de ce TP était de mettre en place le service SSH pour administrer une machine à distance de façon sécurisée.  
-J’ai fait l’installation du serveur OpenSSH sur Debian, puis les tests de connexion depuis un poste client, la génération d’une paire de clés, et enfin un tunnel SSH (redirection de port) vers un service web.
+### 1. SSH, en quelques mots
 
-### 2. Environnement utilisé
+SSH permet à un **client** d’ouvrir une connexion chiffrée vers un **serveur**. Kali est le client ; Ubuntu lance le service serveur `sshd`. Par défaut, SSH utilise le port TCP `22`.
 
-| Élément | Valeur |
-|---|---|
-| Serveur SSH | Debian GNU/Linux 13 (trixie), hôte `10`, utilisateur `bassirou`, IP `192.168.1.206` |
-| Noyau | Linux 6.12.117+deb13-amd64 |
-| Client distant | macOS (`air@192`), IP `192.168.1.33`, utilisateur `air` |
-| Paquets utilisés | `openssh-server`, `apache2`, `mariadb-server` |
-| Port SSH | 22/TCP |
+Dans ce TP, je vérifie successivement le réseau, le service sur Ubuntu, la connexion depuis Kali, l’authentification par clé et un tunnel SSH vers la page noVNC du serveur.
 
-### 3. Installation et vérification du serveur SSH
+### 2. Vérifier le réseau de Kali
 
-#### 3.1 Installation du paquet SSH
-
-Commande :
+**Machine : Kali.**
 
 ```bash
-sudo apt install ssh
+ip -4 -br a show vboxnet0
 ```
 
-![Installation du paquet ssh](captures/ssh_01_install.png)
+Cette commande affiche brièvement l’adresse IPv4 de l’interface du labo. Kali doit être sur `192.168.56.0/24` ; l’adresse observée est `192.168.56.100/24`.
 
-**Observation :** l’installation se passe bien, avec les dépendances nécessaires (`openssh-server`, `openssh-sftp-server`, `runit-helper`).
+![Réseau de Kali](captures/ssh_kali_ubuntu_01_kali_network.png)
 
-#### 3.2 Vérification d’OpenSSH server
+### 3. Vérifier OpenSSH sur Ubuntu
 
-Commande :
+#### 3.1 Le paquet est installé
+
+**Machine : Ubuntu `srv-web`.**
 
 ```bash
-sudo apt install openssh-server
+dpkg-query -W openssh-server
 ```
 
-![Vérification openssh-server](captures/ssh_02_version.png)
+Cette commande affiche le paquet serveur OpenSSH et sa version. Elle vérifie l’installation ; elle ne l’installe pas. OpenSSH était déjà présent sur cette Ubuntu, donc je n’ai pas relancé une installation inutile.
 
-**Observation :** `openssh-server` est déjà installé et à jour.
+![Paquet OpenSSH sur Ubuntu](captures/ssh_kali_ubuntu_02_ubuntu_package.png)
 
-#### 3.3 Activation du service au démarrage
+#### 3.2 Le service fonctionne
 
-Commande :
+**Machine : Ubuntu `srv-web`.**
+
+```bash
+systemctl is-active ssh
+```
+
+`active` signifie que le serveur SSH est actuellement en marche.
+
+![État actif du service SSH](captures/ssh_kali_ubuntu_03_ubuntu_service.png)
+
+#### 3.3 Le service démarre après un redémarrage
+
+**Machine : Ubuntu `srv-web`.**
 
 ```bash
 sudo systemctl enable ssh
+systemctl is-enabled ssh
 ```
 
-![Activation du service ssh](captures/ssh_03_enable.png)
+`enable` configure le démarrage automatique ; `enabled` confirme ce réglage. Pendant la vérification, le service était actif mais pas encore activé au démarrage : je l’ai donc activé, puis contrôlé de nouveau. L’option `-n` visible dans la capture évite seulement qu’une commande automatisée attende un mot de passe ; dans un terminal normal, utilise la commande ci-dessus.
 
-**Observation :** le service SSH est bien activé pour démarrer automatiquement.
+![Commande d’activation du service SSH](captures/ssh_kali_ubuntu_04a_enable_action.png)
 
-#### 3.4 Vérification de la version / dépôt
+![Vérification du démarrage automatique](captures/ssh_kali_ubuntu_04_ubuntu_enable.png)
 
-Commande :
+#### 3.4 Ubuntu écoute sur le port 22
+
+**Machine : Ubuntu `srv-web`.**
 
 ```bash
-apt policy openssh-server
+ss -lnt | grep ':22 '
 ```
 
-![Version openssh-server](captures/ssh_04_policy.png)
+`ss` affiche les ports TCP en écoute. Les lignes `:22` confirment que le serveur attend des connexions SSH en IPv4 et en IPv6.
 
-**Observation :** la version installée correspond bien à la version disponible dans les dépôts Debian.
+![Port 22 en écoute sur Ubuntu](captures/ssh_kali_ubuntu_05_ubuntu_port.png)
 
-#### 3.5 Vérification du statut du service
+La configuration SSH versionnée est [`configs/ssh-srv-web/sshd_config`](configs/ssh-srv-web/sshd_config). La ligne `Include` peut charger des compléments dans `sshd_config.d` (ce dossier était vide pendant le contrôle). Les directives commentées gardent leur valeur par défaut ; le port par défaut d’OpenSSH est 22. Aucune clé privée ni aucun mot de passe n’est publié.
 
-Commande :
+### 4. Vérifier l’accès depuis Kali
+
+#### 4.1 Tester seulement le port
+
+**Machine : Kali.**
 
 ```bash
-sudo systemctl status ssh
+nc -zv -w 2 192.168.56.20 22
 ```
 
-![Statut du service ssh](captures/ssh_05_status.png)
+`nc` essaie d’ouvrir une connexion au port 22 pendant deux secondes au maximum. `open` signifie que le port est joignable. Ce test ne vérifie pas encore le nom d’utilisateur ni l’authentification.
 
-**Observation :** le service est `active (running)` et écoute sur le port 22.
+![Port 22 joignable depuis Kali](captures/ssh_kali_ubuntu_06_kali_port.png)
 
-#### 3.6 Vérification du port d’écoute
+#### 4.2 Ouvrir une connexion SSH et lancer une commande distante
 
-Commande :
+**Machine : Kali.**
 
 ```bash
-netstat -anp | grep -w 22
+ssh -o BatchMode=yes vboxuser@ssh.group56.lab hostname
 ```
 
-![Port 22 en écoute](captures/ssh_06_port.png)
+- `ssh` lance le client SSH ;
+- `vboxuser` est le compte Ubuntu ;
+- `ssh.group56.lab` est le nom DNS du serveur ;
+- `hostname` est la commande exécutée sur Ubuntu ;
+- `BatchMode=yes` empêche l’apparition d’une demande interactive de mot de passe.
 
-**Observation :** le port 22 est bien en écoute en IPv4 et IPv6.
+La réponse `srv-web` montre que Kali s’est connecté et que la commande a bien été exécutée sur le serveur.
 
-### 4. Connexion à distance
+![Connexion SSH de Kali vers Ubuntu](captures/ssh_kali_ubuntu_07_ssh_login.png)
 
-#### 4.1 Première connexion depuis le client
+#### 4.3 Comprendre l’authentification par clé
 
-Depuis le poste macOS, j’ai d’abord tenté une mauvaise IP (`192.168.1.126`), puis je me suis connecté à la bonne adresse (`192.168.1.206`).
-
-Commande :
+Kali possédait déjà une clé Ed25519 et le serveur acceptait sa clé publique. Je n’ai donc pas généré une nouvelle paire pour ce test. La commande de diagnostic ci-dessous confirme la méthode utilisée : `publickey`.
 
 ```bash
-ssh bassirou@192.168.1.206
+ssh -v -o HostKeyAlias=ssh.group56.lab -o BatchMode=yes \
+  vboxuser@192.168.56.20 true 2>&1 | grep 'Authenticated to'
 ```
 
-![Connexion SSH depuis le client](captures/ssh_07_connexion_client.png)
+La clé **privée** reste sur Kali ; seule la clé publique est autorisée sur Ubuntu. La capture ne montre ni le contenu de la clé ni son empreinte.
 
-**Observation :** lors de la première connexion, SSH affiche l’empreinte du serveur et demande confirmation (`yes`). Après un mot de passe saisi incorrectement une première fois, la connexion fonctionne et la session s’ouvre sur Debian.
+![Confirmation de l’authentification par clé publique](captures/ssh_kali_ubuntu_08_publickey.png)
 
-### 5. Authentification par clé SSH
+### 5. Créer un tunnel SSH vers noVNC
 
-#### 5.1 Génération de la paire de clés
+Le serveur websockify/noVNC est déjà installé sur Ubuntu et écoute sur `127.0.0.1:6080`. Le tunnel rend ce service accessible localement sur Kali, sans exposer directement le port noVNC au réseau.
 
-Commande :
+**Machine : Kali.**
 
 ```bash
-ssh-keygen -t rsa
+ssh -o HostKeyAlias=ssh.group56.lab -N \
+  -L 16080:127.0.0.1:6080 vboxuser@192.168.56.20
 ```
 
-![Génération de clé RSA](captures/ssh_08_keygen.png)
+- `-L` crée une redirection : le port `16080` de Kali mène au port `6080` sur Ubuntu ;
+- `-N` garde le tunnel ouvert sans lancer de terminal distant ;
+- `HostKeyAlias` demande à SSH de vérifier l’identité du serveur avec le nom déjà approuvé `ssh.group56.lab`. Cela conserve la vérification de clé d’hôte ; ce n’est pas une désactivation de sécurité.
 
-**Observation :** la paire de clés est générée (clé privée `id_rsa` + clé publique `id_rsa.pub`).
+La commande ne produit normalement pas de texte et le terminal reste occupé : c’est attendu. Il faut laisser ce terminal ouvert et faire le test suivant dans un second terminal.
 
-#### 5.2 Vérification des fichiers
+![Ouverture du tunnel SSH](captures/ssh_kali_ubuntu_09_tunnel.png)
 
-Commande :
+### 6. Vérifier la page à travers le tunnel
+
+**Machine : un second terminal Kali, pendant que le tunnel reste ouvert.**
 
 ```bash
-ls
+curl -sS -o /dev/null -w 'HTTP %{http_code}\n' \
+  http://127.0.0.1:16080/vnc.html
 ```
 
-![Fichiers dans ~/.ssh](captures/ssh_09_ls_ssh.png)
+`curl` demande la page à travers le port local `16080`. `HTTP 200` confirme que la page web noVNC répond au travers du tunnel SSH. Cela ne prouve pas encore la saisie du mot de passe VNC ni l’affichage de la session : ces deux points doivent être montrés dans le navigateur pendant la démonstration.
 
-**Observation :** les deux fichiers sont bien présents dans `~/.ssh`.
+![Réponse HTTP de noVNC dans le tunnel](captures/ssh_kali_ubuntu_10_http.png)
 
-### 6. Connexion dans l’autre sens
+Après le test, fermer le tunnel avec **Ctrl+C** dans le premier terminal.
 
-J’ai aussi testé la connexion depuis Debian vers le poste client.
+### 7. Résumé des résultats constatés
 
-Commande :
+| Vérification | Résultat | Ce que cela prouve |
+|---|---|---|
+| Kali sur `vboxnet0` | `.100/24` | Le client est sur le réseau du labo |
+| Paquet `openssh-server` sur Ubuntu | Installé | Le programme serveur est présent |
+| Service SSH | `active` et `enabled` | Il tourne maintenant et démarrera au prochain démarrage |
+| Port TCP 22 | À l’écoute et joignable | Le réseau permet de contacter SSH |
+| Connexion Kali → Ubuntu | `srv-web` | L’authentification et la commande distante fonctionnent |
+| Méthode d’authentification | `publickey` | Le serveur accepte la clé publique associée au client Kali |
+| Tunnel vers noVNC | `HTTP 200` | La page répond à travers SSH ; l’ouverture graphique reste à démontrer dans le navigateur |
 
-```bash
-ssh air@192.168.1.33
-```
+### 8. Présentation orale en une phrase
 
-![Connexion Debian vers macOS](captures/ssh_10_connexion_inverse.png)
+« Kali, à l’adresse `.100`, se connecte en SSH à l’Ubuntu `srv-web`, à l’adresse `.20`, sur le port 22. L’authentification se fait par clé publique. J’ai ensuite redirigé le port local `16080` vers le service noVNC `6080` d’Ubuntu au travers du tunnel SSH ; `curl` reçoit HTTP 200. »
 
-**Observation :** la connexion fonctionne aussi dans l’autre sens.
-
-### 7. Tunnel SSH (redirection de port)
-
-#### 7.1 Création du tunnel
-
-Commande :
-
-```bash
-ssh -L 1024:127.0.0.1:80 bassirou@192.168.1.206
-```
-
-![Tunnel SSH](captures/ssh_11_tunnel.png)
-
-**Observation :** la session SSH s’ouvre avec la redirection du port local 1024 vers le port 80 du serveur.
-
-#### 7.2 Installation d’Apache et MariaDB
-
-Commande :
-
-```bash
-sudo apt install apache2 mariadb-server -y
-```
-
-![Installation Apache MariaDB](captures/ssh_12_install_apache.png)
-
-**Observation :** les services web/base de données sont installés pour les tests.
-
-#### 7.3 Cas du port déjà utilisé
-
-En relançant la même commande de tunnel, j’ai eu une erreur normale car le port local 1024 était déjà occupé par le tunnel déjà ouvert.
-
-![Port 1024 déjà utilisé](captures/ssh_13_port_used.png)
-
-**Observation :** SSH indique `Address already in use` pour le port 1024, ce qui confirme que le premier tunnel était encore actif.
-
-#### 7.4 Test du port local et de MariaDB
-
-Commandes :
-
-```bash
-nc -zv localhost 1024
-sudo mysql
-```
-
-![Test port 1024 et MariaDB](captures/ssh_14_nc_mysql.png)
-
-**Observation :** le port 1024 répond bien en local et MariaDB est accessible.
-
-#### 7.5 Test HTTP via le tunnel
-
-Commande :
-
-```bash
-curl -I http://127.0.0.1:1024
-```
-
-![Test HTTP via tunnel SSH](captures/ssh_15_curl.png)
-
-**Observation :** on reçoit une réponse `HTTP/1.1 200 OK` d’Apache. Le tunnel SSH fonctionne bien.
-
-### 8. Difficultés rencontrées
-
-- Mauvaise IP au premier essai (`192.168.1.126` au lieu de `192.168.1.206`).
-- À la première connexion, il faut bien taper `yes` en entier pour accepter l’empreinte.
-- Une erreur de mot de passe au début (puis connexion réussie).
-- Erreur `Address already in use` sur le port 1024 quand le tunnel était déjà lancé.
-
-### 9. Conclusion
-
-Le TP SSH est fonctionnel : le serveur OpenSSH est installé et actif sur Debian, la connexion distante marche, la paire de clés a été générée, et le tunnel SSH a été testé avec succès (accès Apache via le port local redirigé).
+Ce TP ne prétend plus tester la connexion Debian-vers-macOS de l’ancien document, ni l’installation d’Apache/MariaDB sur la machine d’un autre étudiant. Le test de tunnel retenu ici utilise le service noVNC déjà présent sur mon Ubuntu.
 
 ---
 
-
 ## 2. RDP
+
+**Nom :** Mamadou Lamine Faye<br>
+**Classe :** GLSI3B<br>
 
 **Cours :** Services Réseaux Avancés — L3 GLSI (DGI-ESP)  
 **Année :** 2026-2027
+
 **Configuration versionnée :** voir le [catalogue des configurations](configs/README.md). La copie exacte de `/etc/xrdp/startwm.sh` utilisée pour corriger le démarrage n’est pas encore archivée.
 
 ### 1. Objectif
@@ -285,11 +246,15 @@ sudo apt update
 sudo apt install -y xrdp xorgxrdp xfce4
 ```
 
-Vérification :
+`apt update` actualise l’index des paquets ; `apt install` installe le service RDP, son module Xorg et le bureau XFCE qui sera ouvert à distance.
+
+Vérification des paquets :
 
 ```bash
 dpkg -l xrdp xorgxrdp | grep ^ii
 ```
+
+`dpkg -l` liste les paquets et `grep ^ii` ne garde que ceux installés. La capture ci-dessous montre aussi la configuration de session et les contrôles du service/port ; elle prouve l’état constaté, pas l’exécution visible des commandes d’installation.
 
 #### 4.2 Configuration de la session
 
@@ -299,6 +264,8 @@ chmod +x ~/.xsession
 cat ~/.xsession
 ```
 
+La première commande écrit la commande de session XFCE dans le fichier du compte `vboxuser`, `chmod +x` le rend exécutable, et `cat` vérifie son contenu. xRDP s’appuie sur ce fichier pour lancer la session graphique.
+
 #### 4.3 Activation du service
 
 ```bash
@@ -306,6 +273,8 @@ sudo systemctl enable --now xrdp
 sudo systemctl status xrdp --no-pager
 sudo ss -ltnp | grep 3389
 ```
+
+`enable --now` active le démarrage automatique et lance le service immédiatement. `status` vérifie qu’il tourne ; `ss` confirme que le port TCP 3389 est en écoute.
 
 ![Installation et service xRDP sur Ubuntu](captures/rdp_01_ubuntu_xrdp.png)
 
@@ -320,21 +289,23 @@ ip -br a | head -5
 nc -zv -w 2 192.168.1.135 3389
 ```
 
+La première commande affiche brièvement les interfaces/adresses de Kali ; `head -5` limite la sortie. `nc` teste la joignabilité du port 3389 sur Ubuntu, avec un délai de deux secondes. `open` valide le port, mais ne prouve pas à lui seul une authentification RDP réussie.
+
 #### 5.2 Connexion avec FreeRDP
 
 ```bash
 xfreerdp /v:192.168.1.135 /u:vboxuser /cert:ignore +dynamic-resolution
 ```
 
-(Le mot de passe est saisi au moment de la connexion.)
+`/v` indique le serveur, `/u` le compte et `+dynamic-resolution` autorise l’adaptation de la résolution. Le mot de passe est saisi de façon interactive et n’est pas inscrit dans la commande. **Attention :** `/cert:ignore` ignore la vérification du certificat du serveur ; cette option n’est acceptable que dans ce labo isolé et ne doit pas être reprise pour un serveur réel.
 
 ![Test de connexion RDP depuis Kali](captures/rdp_02_kali_test_connexion.png)
 
-**Ce qu’on voit :** Kali atteint bien l’IP du serveur Ubuntu et le port 3389 est ouvert.
+**Ce qu’on voit :** Kali atteint l’IP du serveur Ubuntu, le port 3389 est ouvert, et FreeRDP indique l’ouverture d’une session RDP. Le mot de passe n’est pas visible.
 
 #### 5.3 Session graphique
 
-La connexion RDP s’établit bien. Au premier essai j’ai eu un écran noir (problème de lancement de session XFCE côté xRDP). J’ai corrigé le démarrage de session (`/etc/xrdp/startwm.sh`) pour forcer une session X11/XFCE propre, puis la reconnexion a fonctionné.
+La connexion RDP s’établit bien. Au premier essai j’ai eu un écran noir (problème de lancement de session XFCE côté xRDP). J’ai corrigé le démarrage de session (`/etc/xrdp/startwm.sh`) pour forcer une session X11/XFCE propre, puis la reconnexion a fonctionné. La capture montre le bureau XFCE dans la fenêtre FreeRDP ; son fond est noir, mais le panneau et les icônes sont visibles.
 
 ![Session RDP réelle Kali vers Ubuntu](captures/rdp_03_session_reelle.png)
 
@@ -361,7 +332,6 @@ La connexion RDP s’établit bien. Au premier essai j’ai eu un écran noir (p
 Le TP RDP a été réalisé en version Linux : xRDP est installé et actif sur Ubuntu, la connexion depuis Kali fonctionne, et la session graphique distante est accessible.
 
 ---
-
 
 ## 3. VNC/noVNC
 

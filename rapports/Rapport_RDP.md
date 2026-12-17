@@ -41,11 +41,15 @@ sudo apt update
 sudo apt install -y xrdp xorgxrdp xfce4
 ```
 
-Vérification :
+`apt update` actualise l’index des paquets ; `apt install` installe le service RDP, son module Xorg et le bureau XFCE qui sera ouvert à distance.
+
+Vérification des paquets :
 
 ```bash
 dpkg -l xrdp xorgxrdp | grep ^ii
 ```
+
+`dpkg -l` liste les paquets et `grep ^ii` ne garde que ceux installés. La capture ci-dessous montre aussi la configuration de session et les contrôles du service/port ; elle prouve l’état constaté, pas l’exécution visible des commandes d’installation.
 
 ### 4.2 Configuration de la session
 
@@ -55,6 +59,8 @@ chmod +x ~/.xsession
 cat ~/.xsession
 ```
 
+La première commande écrit la commande de session XFCE dans le fichier du compte `vboxuser`, `chmod +x` le rend exécutable, et `cat` vérifie son contenu. xRDP s’appuie sur ce fichier pour lancer la session graphique.
+
 ### 4.3 Activation du service
 
 ```bash
@@ -62,6 +68,8 @@ sudo systemctl enable --now xrdp
 sudo systemctl status xrdp --no-pager
 sudo ss -ltnp | grep 3389
 ```
+
+`enable --now` active le démarrage automatique et lance le service immédiatement. `status` vérifie qu’il tourne ; `ss` confirme que le port TCP 3389 est en écoute.
 
 ![Installation et service xRDP sur Ubuntu](../captures/rdp_01_ubuntu_xrdp.png)
 
@@ -76,21 +84,23 @@ ip -br a | head -5
 nc -zv -w 2 192.168.1.135 3389
 ```
 
+La première commande affiche brièvement les interfaces/adresses de Kali ; `head -5` limite la sortie. `nc` teste la joignabilité du port 3389 sur Ubuntu, avec un délai de deux secondes. `open` valide le port, mais ne prouve pas à lui seul une authentification RDP réussie.
+
 ### 5.2 Connexion avec FreeRDP
 
 ```bash
 xfreerdp /v:192.168.1.135 /u:vboxuser /cert:ignore +dynamic-resolution
 ```
 
-(Le mot de passe est saisi au moment de la connexion.)
+`/v` indique le serveur, `/u` le compte et `+dynamic-resolution` autorise l’adaptation de la résolution. Le mot de passe est saisi de façon interactive et n’est pas inscrit dans la commande. **Attention :** `/cert:ignore` ignore la vérification du certificat du serveur ; cette option n’est acceptable que dans ce labo isolé et ne doit pas être reprise pour un serveur réel.
 
 ![Test de connexion RDP depuis Kali](../captures/rdp_02_kali_test_connexion.png)
 
-**Ce qu’on voit :** Kali atteint bien l’IP du serveur Ubuntu et le port 3389 est ouvert.
+**Ce qu’on voit :** Kali atteint l’IP du serveur Ubuntu, le port 3389 est ouvert, et FreeRDP indique l’ouverture d’une session RDP. Le mot de passe n’est pas visible.
 
 ### 5.3 Session graphique
 
-La connexion RDP s’établit bien. Au premier essai j’ai eu un écran noir (problème de lancement de session XFCE côté xRDP). J’ai corrigé le démarrage de session (`/etc/xrdp/startwm.sh`) pour forcer une session X11/XFCE propre, puis la reconnexion a fonctionné.
+La connexion RDP s’établit bien. Au premier essai j’ai eu un écran noir (problème de lancement de session XFCE côté xRDP). J’ai corrigé le démarrage de session (`/etc/xrdp/startwm.sh`) pour forcer une session X11/XFCE propre, puis la reconnexion a fonctionné. La capture montre le bureau XFCE dans la fenêtre FreeRDP ; son fond est noir, mais le panneau et les icônes sont visibles.
 
 ![Session RDP réelle Kali vers Ubuntu](../captures/rdp_03_session_reelle.png)
 

@@ -3,10 +3,11 @@
 Les fichiers ci-dessous sont des copies des configurations consignées dans les sorties de TP. Ils ne contiennent ni mot de passe ni clé privée.
 
 - [`group56/`](group56/) : configurations Kea, BIND, TigerVNC et websockify de l’exercice de synthèse.
+- [`ssh-srv-web/sshd_config`](ssh-srv-web/sshd_config) : snapshot du fichier SSH actif sur Ubuntu `srv-web` pendant le TP SSH Kali/Ubuntu ; aucun fichier de clé privée n’est inclus.
 - [`dhcp-kea/kea-dhcp4.json`](dhcp-kea/kea-dhcp4.json) : configuration Kea du TP DHCP sur `192.168.10.0/24`.
 - [`dns-polytech/`](dns-polytech/) : options et zones BIND du TP DNS `polytech.local`.
 
-Ne pas présenter une configuration comme celle réellement utilisée si elle n’est pas confirmée sur la VM. Pour les TPs SSH, VNC et RDP, les rapports décrivent les changements effectués, mais le dépôt ne contient pas encore une copie vérifiée de chaque fichier système (`sshd_config`, `xstartup`, configuration xRDP). Il faut les relever sur la VM et les versionner avant de prétendre qu’ils sont archivés ; ne pas les reconstruire de mémoire.
+Le dossier `/etc/ssh/sshd_config.d/` de `srv-web` était vide lors de la vérification. Les fichiers VNC (`xstartup`) et xRDP (`startwm.sh`) des anciens TPs ne sont pas encore archivés : ne pas les reconstruire de mémoire ni prétendre qu’ils sont versionnés.
 
 ## Préparation à la présentation
 
